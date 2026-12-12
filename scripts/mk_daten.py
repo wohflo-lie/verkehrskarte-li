@@ -13,12 +13,12 @@ D=[
    ('Auszug für die Karte','Alle Fahrten von LIECHTENSTEINmobil (agency_id 805, 28 Linien inkl. Nachtbusse) und alle Züge mit Halt in Liechtenstein. Ergebnis: 406 Haltestellen, 1\'511 Fahrtvarianten mit Kalender für jeden Tag.'),
    ('Kennzahlen','Werktag Di 12.1.2027: 1\'093 Busfahrten, 30 Busse gleichzeitig um 07:30, 34 um 17:30. Samstag 16.1.2027: 764 Busfahrten. Sonntag 17.1.2027: 664 Busfahrten.')],
   q='Fahrplan 2027, Geschäftsstelle SKI, opentransportdata.swiss'),
- dict(id='gtfsrt',grp='ÖV',st='vorgesehen',t='Echtzeit GTFS-RT (Trip Updates)',pub='Geschäftsstelle SKI, opentransportdata.swiss',
+ dict(id='gtfsrt',grp='ÖV',st='teilweise verwendet',t='Echtzeit GTFS-RT (Trip Updates)',pub='Geschäftsstelle SKI, opentransportdata.swiss',
   rows=[('Endpunkt','<code>https://api.opentransportdata.swiss/la/gtfs-rt</code>'),('Dokumentation',L('https://opentransportdata.swiss/de/cookbook/gtfs-rt/')),
    ('API-Schlüssel',L('https://api-manager.opentransportdata.swiss/','API-Manager')+', Header <code>Authorization: Bearer &lt;Schlüssel&gt;</code>'),
    ('Format','GTFS Realtime, Protobuf'),('Aktualisierung','Cache 30 Sekunden, maximal 2 Abfragen pro Minute und Schlüssel'),
    ('Inhalt','Verspätungen und Ausfälle pro Fahrt. Fahrzeugpositionen (Vehicle Positions) werden nicht publiziert.'),
-   ('Nutzung',L('https://opentransportdata.swiss/de/terms-of-use','Nutzungsbedingungen opentransportdata.swiss')),('Stand in der Karte','Noch nicht eingebunden. Positionen kommen aus dem Fahrplan.')],
+   ('Nutzung',L('https://opentransportdata.swiss/de/terms-of-use','Nutzungsbedingungen opentransportdata.swiss')),('Stand in der Karte','Eingebunden über die Netlify Function <code>/api/rt</code> (Code: <code>netlify/functions/rt.mjs</code>). Sie filtert die Meldungen auf die Linien der Karte. Zuordnung zur Fahrt über route_id, Startzeit, Betriebstag und Haltestellen. Die Position wird aus Fahrplan und Verspätung berechnet. Aktiv, sobald der API-Schlüssel in Netlify als <code>OTD_API_KEY</code> hinterlegt ist.')],
   q='Echtzeitdaten, Geschäftsstelle SKI, opentransportdata.swiss'),
  dict(id='oevli',grp='ÖV',st='nicht verwendet',t='Öffentlicher Verkehr Liechtenstein (Geodaten)',pub='Amt für Tiefbau und Geoinformation, Kontakt info@liemobil.li',
   rows=[('Datensatz-Seite',L('https://opendata.swiss/de/dataset/offentlicher-verkehr-liechtenstein')),
@@ -143,7 +143,8 @@ footer{{color:var(--mute);font-size:14px;padding:30px 0 50px}}
 <article class="card"><p class="pub">Diese Teile der Karte sind keine Messdaten.</p><div class="tw"><table>{sim}</table></div></article>
 <h2 id="dateien">Abgeleitete Dateien</h2>
 <article class="card"><p class="pub">Aus dem Fahrplan 2027 erzeugt, für die Übernahme in eine andere Karte. Quellenangabe: Fahrplan 2027, Geschäftsstelle SKI, opentransportdata.swiss.</p><div class="tw"><table>{files}</table></div></article>
-</main><footer class="wrap">Stand 11.12.2026. Verkehrskarte Liechtenstein, Prototyp.</footer>
+</main><footer class="wrap">Stand 12.12.2026. Verkehrskarte Liechtenstein, Prototyp.</footer>
 </body></html>'''
-open('/tmp/claude-0/s/148272065007/scratchpad/site/daten.html','w').write(page)
+import os
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','daten.html'),'w').write(page)
 print(len(page))

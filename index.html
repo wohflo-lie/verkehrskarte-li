@@ -14,7 +14,7 @@
 #fold{border:1.5px solid var(--ink);background:none;border-radius:20px;padding:4px 10px;font:500 13px Figtree,sans-serif;cursor:pointer;min-height:32px;flex:none;color:var(--ink)}
 #fold::after{content:" ▴"}#fold[aria-expanded=false]::after{content:" ▾"}
 .pbody[hidden]{display:none!important}
-.dl{margin:2px 0 8px;font-size:13px}.dl a{color:var(--ultra);font-weight:700}
+.dl{margin:2px 0 8px;font-size:13px}.rtl{margin:0 0 6px 30px;font-size:12px;line-height:1.35;opacity:.8}.rtl span{display:block}.rtl span[hidden]{display:none}.rtl i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 5px 0 0;vertical-align:-1px}.rtl i+i,.rtl #rtlg i:nth-of-type(2){margin-left:10px}.dl a{color:var(--ultra);font-weight:700}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--ultra);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
@@ -108,6 +108,7 @@ body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset
   <div class="pbody" id="pbody">
   <div class="mode" role="group" aria-label="Kartenstil"><button data-m="voxel" aria-pressed="true">Voxel</button><button data-m="karte" aria-pressed="false">Karte</button></div>
   <button class="tg" data-k="oev" aria-pressed="true"><i style="background:linear-gradient(90deg,var(--li) 50%,var(--or) 50%)"></i>Busse und Züge<em></em></button>
+  <p class="rtl"><span id="rts">Echtzeit wird geprüft</span><span id="rtlg" hidden><i style="background:#ffb300"></i>ab 3 min<i style="background:#e5252a"></i>ab 6 min verspätet</span></p>
   <button class="tg" data-k="auto" aria-pressed="true"><i style="background:var(--ye)"></i>Autos<em></em></button>
   <button class="tg" data-k="velo" aria-pressed="true"><i style="background:var(--gr)"></i>Velos<em></em></button>
   <button class="tg" data-k="pend" aria-pressed="true"><i style="background:var(--la)"></i>Pendlerströme<em></em></button>
@@ -141,7 +142,7 @@ body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset
   <small>Busse und Züge</small>
   <b>Nach Fahrplan 2027</b>
   <div class="v">Bus, Zug oder Haltestelle anklicken</div>
-  <span class="tag">ohne Echtzeit</span>
+  <span class="tag" id="rttag">ohne Echtzeit</span>
 </div>
 
 <script src="lib/three.min.js"></script>
@@ -221,7 +222,7 @@ const factor=(h,m,bike)=>{const x=h+m/60-.5,b=Math.floor(x),i=((b%24)+24)%24,j=(
 let lastT=performance.now(),lastLbl=0;
 const simLoop=now=>{requestAnimationFrame(simLoop);const dt=Math.min(.1,(now-lastT)/1000);lastT=now;SIM.t+=dt*SIM.speed;if(!SIM.ready)return;
  if(now-lastLbl>1000){lastLbl=now;const wd=SIM.date?SIM.date.getUTCDay():1,k=wd===6?.8:wd===0?.6:1,td=SIM.tod(),zh=Math.floor(td/3600),zm=Math.floor(td/60)%60;SIM.tc=Math.round(PEAK_CARS*factor(zh,zm)*k);SIM.tb=Math.round(PEAK_BIKES*factor(zh,zm,1)*k);
-  const nb=(typeof oevNow==='function'?oevNow():[]).filter(v=>v.kind!=='rail').length;liveEl.textContent=`${nb} Busse nach Fahrplan, ${SIM.cars.length.toLocaleString('de-CH')} Autos und ${SIM.bikes.length.toLocaleString('de-CH')} Velos simuliert`;if(typeof uiTick==='function')uiTick()}
+  const vs=(typeof oevNow==='function'?oevNow():[]).filter(v=>v.kind!=='rail'),nb=vs.length,lv=typeof RT!=='undefined'&&RT.live(),sim=`${SIM.cars.length.toLocaleString('de-CH')} Autos und ${SIM.bikes.length.toLocaleString('de-CH')} Velos simuliert`;liveEl.textContent=lv?`${nb} Busse, davon ${vs.filter(v=>v.rt).length} mit Echtzeit und ${vs.filter(v=>v.dc>0).length} ab 3 min verspätet, ${sim}`:`${nb} Busse nach Fahrplan, ${sim}`;if(typeof RT!=='undefined'){const el=document.getElementById('rts');if(el)el.textContent=RT.text();const lg=document.getElementById('rtlg');if(lg)lg.hidden=!lv;const tg=document.getElementById('rttag');if(tg)tg.textContent=lv?'mit Echtzeit':'ohne Echtzeit'}if(typeof uiTick==='function')uiTick()}
  [[SIM.cars,SIM.tc,SIM.nets.car],[SIM.bikes,SIM.tb,SIM.nets.bike]].forEach(([arr,tg,net])=>{if(!net.n)return;for(let n=0;n<60&&arr.length<tg;n++){const a=spawn(net);advance(a,0);arr.push(a)}for(let n=0;n<60&&arr.length>tg;n++)arr.splice(Math.floor(Math.random()*arr.length),1)});
  const st=dt*SIM.speed;SIM.cars.forEach(a=>advance(a,st));SIM.bikes.forEach(a=>advance(a,st))};
 requestAnimationFrame(simLoop);
@@ -246,19 +247,38 @@ const dayIndex=d=>{let i=Math.round((d-OEV.start)/864e5);if(i<0)i=((i%7)+7)%7;if
 const act=(tr,i)=>i>=0&&i<OEV.n&&((tr.b[i>>3]>>(i&7))&1);
 OEV.setDay=()=>{if(!OEV.ready)return;const d=SIM.dayKey==='heute'?zhDate():new Date(DAYSEL[SIM.dayKey]);SIM.date=d;const raw=Math.round((d-OEV.start)/864e5),i=dayIndex(d);
  OEV.today=OEV.trips.filter(t=>act(t,i));OEV.yday=OEV.trips.filter(t=>act(t,i-1)&&t.t[t.t.length-1]>1440);
- OEV.dayLabel=`${WD[d.getUTCDay()]} ${d.getUTCDate()}.${d.getUTCMonth()+1}.${d.getUTCFullYear()}`+(raw!==i?', Muster Fahrplan 2027':'')};
+ OEV.dayLabel=`${WD[d.getUTCDay()]} ${d.getUTCDate()}.${d.getUTCMonth()+1}.${d.getUTCFullYear()}`+(raw!==i?', Muster Fahrplan 2027':'');if(typeof RT!=='undefined'&&RT.last)RT.apply(RT.last)};
 fetch('oev.json').then(r=>r.json()).then(j=>{OEV.start=Date.UTC(2026,11,13);OEV.n=j.n;OEV.stops=j.stops;
- OEV.pats=j.pats.map(([r,st])=>({kind:j.routes[r][1],line:j.routes[r][0],s:st}));
- OEV.trips=j.trips.map(([p,h,t0,ds,b])=>{const t=[t0];if(ds)ds.split(',').forEach(x=>t.push(t[t.length-1]+(+x)));const bin=atob(b),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);const P=OEV.pats[p];return{s:P.s,kind:P.kind,line:P.line,hs:j.hs[h],t,b:u}});
+ OEV.pats=j.pats.map(([r,st])=>({kind:j.routes[r][1],line:j.routes[r][0],rid:j.routes[r][2],s:st}));
+ OEV.trips=j.trips.map(([p,h,t0,ds,b,st,off])=>{const t=[t0];if(ds)ds.split(',').forEach(x=>t.push(t[t.length-1]+(+x)));const bin=atob(b),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);const P=OEV.pats[p];return{s:P.s,kind:P.kind,line:P.line,rid:P.rid,st:st??t0,off:off||0,hs:j.hs[h],t,b:u}});
  OEV.ready=true;OEV.setDay();OEV.cbs.forEach(f=>f())}).catch(()=>{OEV.err=true});
-const oevNow=()=>{const out=[];if(!OEV.ready)return out;const m0=SIM.tod()/60;
- const add=(tr,m)=>{const t=tr.t,n=t.length;if(m<t[0]||m>t[n-1])return;let i=0;while(i<n-2&&t[i+1]<=m)i++;const d=t[i+1]-t[i],f=d>0?Math.min(1,Math.max(0,(m-t[i])/d)):1;const[lo,la]=atSeg(segOf(tr.s[i],tr.s[i+1]),f);out.push({lo,la,kind:tr.kind,line:tr.line,hs:tr.hs,next:OEV.stops[tr.s[i+1]][0],nextT:t[i+1]})};
+const oevNow=()=>{const out=[];out.canc=0;if(!OEV.ready)return out;const m0=SIM.tod()/60,live=RT.live();
+ const add=(tr,m)=>{const r=live?tr.rt:null,t=r?r.te:tr.t,n=t.length;if(r&&r.canc){if(m>=tr.t[0]&&m<=tr.t[n-1])out.canc++;return}if(m<t[0]||m>t[n-1])return;let i=0;while(i<n-2&&t[i+1]<=m)i++;const d=t[i+1]-t[i],f=d>0?Math.min(1,Math.max(0,(m-t[i])/d)):1;const[lo,la]=atSeg(segOf(tr.s[i],tr.s[i+1]),f),dly=r?r.dl[i+1]:0;out.push({lo,la,kind:tr.kind,line:tr.line,hs:tr.hs,next:OEV.stops[tr.s[i+1]][0],nextT:tr.t[i+1],rt:r?1:0,dly,dc:r?(dly>=360?2:dly>=180?1:0):0})};
  for(const tr of OEV.today)add(tr,m0);for(const tr of OEV.yday)add(tr,m0+1440);return out};
-const vehInfo=v=>showInfo(`${KIND[v.kind]} ${v.line}`,`nach ${v.hs}`,`Nächster Halt: ${v.next}, ${hm(v.nextT)}`,`Fahrplan 2027, ${OEV.dayLabel}, ohne Echtzeit`);
+/* ---------- Echtzeit: Prognosen GTFS-RT von opentransportdata.swiss über /api/rt ---------- */
+const RT={ok:false,reason:'',at:0,ts:0,matched:0,last:null,set:[]};
+const ymd=d=>`${d.getUTCFullYear()}${String(d.getUTCMonth()+1).padStart(2,'0')}${String(d.getUTCDate()).padStart(2,'0')}`;
+RT.live=()=>{if(!RT.ok||SIM.dayKey!=='heute'||SIM.speed!==1||Date.now()/1000-RT.at>240)return false;let d=Math.abs(SIM.tod()-zhSec());d=Math.min(d,86400-d);return d<120};
+RT.stand=()=>new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit'}).format(new Date((RT.ts||RT.at)*1000));
+RT.apply=j=>{RT.set.forEach(tr=>{tr.rt=null});RT.set=[];RT.matched=0;if(!OEV.ready||!j||!j.u)return;
+ const idx=new Map(),put=(tr,day)=>{const k=day+'|'+tr.rid+'|'+tr.st;(idx.get(k)||idx.set(k,[]).get(k)).push(tr)},d0=zhDate(),t0=ymd(d0),y0=ymd(new Date(d0-864e5));
+ OEV.today.forEach(tr=>put(tr,t0));OEV.yday.forEach(tr=>put(tr,y0));
+ for(const[rid,st,day,rel,L]of j.u){const c=idx.get(day+'|'+rid+'|'+st);if(!c)continue;let tr=c[0];
+  if(c.length>1){let best=-1;for(const x of c){const nums=new Set(x.s.map(i=>OEV.stops[i][3]));const sc=L.reduce((a,e)=>a+(nums.has(e[1])?1:0),0);if(sc>best){best=sc;tr=x}}}
+  if(tr.rt)continue;const n=tr.s.length,mark=new Array(n);let ptr=0,first=-1;
+  for(const[seq,num,dl]of L){let i=-1;for(let q=ptr;q<n;q++)if(OEV.stops[tr.s[q]][3]===num){i=q;break}if(i<0){const q=seq-1-tr.off;if(q>=ptr&&q<n)i=q}if(i<0)continue;mark[i]=dl;ptr=i;if(first<0)first=i}
+  if(first<0&&rel!==3)continue;const dl=new Array(n),te=new Array(n);let cur=first>=0?mark[first]:0;
+  for(let i=0;i<n;i++){if(mark[i]!==undefined)cur=mark[i];dl[i]=cur;te[i]=tr.t[i]+cur/60;if(i&&te[i]<te[i-1])te[i]=te[i-1]}
+  tr.rt={dl,te,canc:rel===3};RT.set.push(tr);RT.matched++}};
+RT.poll=()=>{if(document.hidden||SIM.dayKey!=='heute')return;fetch('/api/rt',{cache:'no-cache'}).then(r=>r.json()).then(j=>{if(j&&j.ok){RT.ok=true;RT.reason='';RT.at=j.at;RT.ts=j.ts;RT.last=j;RT.apply(j)}else{RT.ok=false;RT.reason=(j&&j.reason)||'quelle'}}).catch(()=>{RT.ok=false;RT.reason='quelle'})};
+RT.text=()=>{if(!RT.ok)return'Echtzeit: '+({nokey:'nicht eingerichtet',auth:'Schlüssel ungültig',limit:'Abfragelimite erreicht'}[RT.reason]||(RT.reason?'Quelle nicht erreichbar':'wird geprüft'));if(!RT.live())return'Echtzeit nur bei «Jetzt» mit Tempo 1×';return`Echtzeit, Stand ${RT.stand()}, ${RT.matched} Fahrten`};
+OEV.onReady(()=>{RT.poll();setInterval(RT.poll,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()/1000-RT.at>30)RT.poll()})});
+const dtxt=s=>{const m=Math.round(s/60);return m>0?`+${m} min`:m<0?`${m} min`:'ohne Verspätung'};
+const vehInfo=v=>showInfo(`${KIND[v.kind]} ${v.line}`,`nach ${v.hs}`,`Nächster Halt: ${v.next}, ${hm(v.nextT)}`+(v.rt?`\nPrognose: ${hm(v.nextT+v.dly/60)}, ${dtxt(v.dly)}`:''),v.rt?`Echtzeit, Stand ${RT.stand()}`:`Fahrplan 2027, ${OEV.dayLabel}, ohne Echtzeit`);
 const stopInfo=si=>{const m0=SIM.tod()/60,L=[];OEV.today.forEach(tr=>{const k=tr.s.indexOf(si);if(k<0||k===tr.s.length-1)return;if(tr.t[k]>=m0)L.push([tr.t[k],tr])});
  OEV.yday.forEach(tr=>{const k=tr.s.indexOf(si);if(k<0||k===tr.s.length-1)return;if(tr.t[k]-1440>=m0)L.push([tr.t[k]-1440,tr])});
- L.sort((a,b)=>a[0]-b[0]);const txt=L.slice(0,5).map(([tt,tr])=>`${hm(tt)}  ${KIND[tr.kind]} ${tr.line} nach ${tr.hs}`).join('\n')||'Keine weiteren Abfahrten an diesem Tag';
- showInfo('Haltestelle, nächste Abfahrten',OEV.stops[si][0],txt,`Fahrplan 2027, ${OEV.dayLabel}`)};
+ L.sort((a,b)=>a[0]-b[0]);const live=RT.live(),rtx=tr=>{if(!live||!tr.rt)return'';if(tr.rt.canc)return', fällt aus';const d=tr.rt.dl[tr.s.indexOf(si)];return Math.round(d/60)?', '+dtxt(d):''};const txt=L.slice(0,5).map(([tt,tr])=>`${hm(tt)}  ${KIND[tr.kind]} ${tr.line} nach ${tr.hs}${rtx(tr)}`).join('\n')||'Keine weiteren Abfahrten an diesem Tag';
+ showInfo('Haltestelle, nächste Abfahrten',OEV.stops[si][0],txt,live?`Echtzeit, Stand ${RT.stand()}`:`Fahrplan 2027, ${OEV.dayLabel}`)};
 /* Routing Haltestelle zu Haltestelle auf dem Strassen- und Bahnnetz von swisstopo */
 const mkGraph=lines=>{const id=new Map(),X=[],Y=[],adj=[];const node=p=>{const k=Math.round(p[0]/5e-5)+','+Math.round(p[1]/4e-5);let i=id.get(k);if(i===undefined){i=X.length;id.set(k,i);X.push(p[0]);Y.push(p[1]);adj.push([])}return i};
  lines.forEach(({c,f})=>{let pr=node(c[0]);for(let j=1;j<c.length;j++){const cu=node(c[j]);if(cu!==pr){const d=Math.hypot((X[cu]-X[pr])*75800,(Y[cu]-Y[pr])*111200)*f;adj[pr].push(cu,d);adj[cu].push(pr,d)}pr=cu}});
@@ -294,11 +314,13 @@ const mixC=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));cons
 /* ---------- Symbole: Pixel-Glyphen wie im Moodboard ---------- */
 const GLYPH={bus:['.#####.','#.#.#.#','#######','#######','.#...#.'],train:['#########','#.##.##.#','#########','.#.....#.'],car:['..###..','.#...#.','#######','#######','.#...#.'],bike:['....##.','...#...','.#.#.#.','#.#.#.#','.#...#.']};
 const ICOL={bus:'#d3f26a',night:'#9cc21e',train:'#ff5a2c',car:'#ffd21f',bike:'#22a35a'};
-const mkIcon=type=>{const g=GLYPH[type==='night'?'bus':type],cell=3,pad=3,w=g[0].length*cell+pad*2,h=g.length*cell+pad*2,S=2,c=document.createElement('canvas');c.width=w*S;c.height=h*S;const x=c.getContext('2d');x.scale(S,S);
+const LATE=['','#ffb300','#e5252a'];
+const mkIcon=(type,dc=0)=>{const g=GLYPH[type==='night'?'bus':type],cell=3,pad=3,w=g[0].length*cell+pad*2,h=g.length*cell+pad*2,S=2,c=document.createElement('canvas');c.width=w*S;c.height=h*S;const x=c.getContext('2d');x.scale(S,S);
  const rr=(a,b,ww,hh,r)=>{x.beginPath();if(x.roundRect)x.roundRect(a,b,ww,hh,r);else x.rect(a,b,ww,hh)};
- x.fillStyle='#1e2029';rr(0,0,w,h,3.5);x.fill();x.fillStyle=ICOL[type];rr(1,1,w-2,h-2,2.5);x.fill();x.fillStyle=(type==='bike'||type==='train')?'#ffffff':'#1e2029';
+ x.fillStyle=dc?LATE[dc]:'#1e2029';rr(0,0,w,h,3.5);x.fill();x.fillStyle=ICOL[type];if(dc)rr(2,2,w-4,h-4,2);else rr(1,1,w-2,h-2,2.5);x.fill();x.fillStyle=(type==='bike'||type==='train')?'#ffffff':'#1e2029';
  g.forEach((row,yy)=>[...row].forEach((v,xx)=>{if(v==='#')x.fillRect(pad+xx*cell,pad+yy*cell,cell,cell)}));return c};
-const ICONS=Object.fromEntries(['bus','night','train','car','bike'].map(k=>[k,mkIcon(k)]));
+const ICONS=Object.fromEntries(['bus','night','train','car','bike'].map(k=>[k,mkIcon(k)]));['bus','night','train'].forEach(k=>[1,2].forEach(dc=>{ICONS[k+dc]=mkIcon(k,dc)}));
+const VK=[['bus','bus',.34,250],['night','night',.34,40],['rail','train',.46,60]];
 
 /* ---------- UI ---------- */
 const info=document.getElementById('info');
@@ -327,7 +349,7 @@ V.voxel=(()=>{
  const groups={oev:new THREE.Group(),auto:new THREE.Group(),velo:new THREE.Group(),pend:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
  const cols=Math.round((LON1-LON0)*KX/CELL),rows=Math.round((LAT1-LAT0)*KZ/CELL),x0=X(LON0),z0=Z(LAT1),H=new Float32Array(cols*rows);
  const top=(x,z)=>{const c=Math.floor((x-x0)/CELL),r=Math.floor((z-z0)/CELL);return(c<0||r<0||c>=cols||r>=rows)?0:H[r*cols+c]};
- const pick=[],movers=[],arcs=[];let labs=[],carMesh=null,bikeMesh=null,busMesh=null,nightMesh=null,railMesh=null,stopMesh=null,curV={bus:[],night:[],rail:[]},putAgents=null,built=false;
+ const pick=[],movers=[],arcs=[],vm={};let labs=[],carMesh=null,bikeMesh=null,stopMesh=null,curV={},putAgents=null,built=false;
  const lam=c=>new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.35});
  /* Höhe aus Terrain Tiles (Terrarium), Zoom 11 */
  const loadDEM=async()=>{const z=11,n=2**z,tx=lo=>(lo+180)/360*n,ty=la=>{const r=la*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n};
@@ -352,8 +374,7 @@ V.voxel=(()=>{
   const P3=pts=>pts.map(([lo,la])=>[X(lo),Z(la)]);
   const sample=P=>{const out=[];for(let i=1;i<P.length;i++){const[a,b]=P[i-1],[c,d]=P[i],k=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/.08));for(let j=0;j<k;j++){const x=a+(c-a)*j/k,z=b+(d-b)*j/k;out.push(new THREE.Vector3(x,top(x,z)+.04,z))}}const[l1,l2]=P[P.length-1];out.push(new THREE.Vector3(l1,top(l1,l2)+.04,l2));return out};
   const mkBill=(type,size,cap)=>{const cv=ICONS[type],t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;const hgt=size*cv.height/cv.width,m=new THREE.InstancedMesh(new THREE.PlaneGeometry(size,hgt),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3,depthWrite:false,fog:false}),cap);m.frustumCulled=false;m.count=0;m.renderOrder=5;m.userData.h=hgt;return m};
-  busMesh=mkBill('bus',.34,250);nightMesh=mkBill('night',.34,40);railMesh=mkBill('train',.46,60);
-  [[busMesh,'bus'],[nightMesh,'night'],[railMesh,'rail']].forEach(([o,k])=>{groups.oev.add(o);pick.push(o);o.userData.inst=k});
+  VK.forEach(([k,ic,sz,cap])=>[0,1,2].forEach(dc=>{const o=mkBill(ic+(dc||''),sz,cap);vm[k+dc]=o;groups.oev.add(o);pick.push(o);o.userData.inst=k+dc}));
   const lineGrp=new THREE.Group();groups.oev.add(lineGrp);
   const drawLines=()=>{lineGrp.children.slice().forEach(o=>{o.geometry.dispose();lineGrp.remove(o)});OEV.pats.forEach(p=>{const pts=sample(P3(OEV.patCoords(p)));const l=p.kind==='rail'?new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:'#ff5a2c',dashSize:.15,gapSize:.1})):new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:'#9cc21e',transparent:true,opacity:.75}));if(p.kind==='rail')l.computeLineDistances();lineGrp.add(l)})};
   OEV.onGeom(drawLines);
@@ -385,7 +406,7 @@ V.voxel=(()=>{
   if(fly){const t=Math.min(1,(now-fly.t0)/1200),e=ease(t);ctr.target.lerpVectors(fly.a,fly.b,e);cam.position.lerpVectors(fly.c,fly.d,e);if(t>=1)fly=null}
   const s=now/1000;
   if(built){
-   if(groups.oev.visible){const vs=oevNow();curV={bus:vs.filter(v=>v.kind==='bus'),night:vs.filter(v=>v.kind==='night'),rail:vs.filter(v=>v.kind==='rail')};putAgents(busMesh,curV.bus,250);putAgents(nightMesh,curV.night,40);putAgents(railMesh,curV.rail,60)}
+   if(groups.oev.visible){const vs=oevNow();VK.forEach(([k,,,cap])=>[0,1,2].forEach(dc=>{const a=vs.filter(v=>v.kind===k&&v.dc===dc);curV[k+dc]=a;putAgents(vm[k+dc],a,cap)}))}
    if(groups.auto.visible)putAgents(carMesh,SIM.cars,3000);if(groups.velo.visible)putAgents(bikeMesh,SIM.bikes,400);
    arcs.forEach(a=>a.o.position.copy(a.cv.getPointAt((s/14+a.ph)%1)))}
   if(!loop.n||now-loop.n>500){loop.n=now;SUN.calc();applyNight()}
@@ -438,7 +459,7 @@ const initKarte=async()=>{
  map.addLayer({id:'stops',type:'circle',source:'stops',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,1.5,14,4.5],'circle-color':'#ffffff','circle-stroke-color':'#8fb51a','circle-stroke-width':1.5,'circle-pitch-alignment':'map'}});
  map.addLayer({id:'pdots',type:'circle',source:'pdots',paint:{'circle-radius':3.5,'circle-color':'#ffffff','circle-stroke-color':'#3530c0','circle-stroke-width':1.5}});
  map.addLayer({id:'veh-glow',type:'circle',source:'veh',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,8,14,20],'circle-color':['match',['get','type'],'rail','#ff5a2c','#d3f26a'],'circle-blur':1,'circle-opacity':0}});
- map.addLayer({id:'veh',type:'symbol',source:'veh',layout:{...SYM,'icon-image':['match',['get','type'],'rail','i-train','night','i-night','i-bus'],'icon-size':['interpolate',['linear'],['zoom'],10,.75,14,1.35]}});
+ map.addLayer({id:'veh',type:'symbol',source:'veh',layout:{...SYM,'icon-image':['concat','i-',['match',['get','type'],'rail','train','night','night','bus'],['match',['get','dc'],1,'1',2,'2','']],'icon-size':['interpolate',['linear'],['zoom'],10,.75,14,1.35]}});
  const G={oev:['bus-lines','rail','stops','veh-glow'],auto:['zs','cars','cars-glow'],velo:['bikes'],pend:['pend-lines','pdots']};
  const symbolIds=map.getStyle().layers.filter(l=>l.type==='symbol').map(l=>l.id);
  const setVis=(ids,v)=>ids.forEach(id=>map.getLayer(id)&&map.setLayoutProperty(id,'visibility',v?'visible':'none'));
@@ -461,7 +482,7 @@ const initKarte=async()=>{
   cfx.style.filter=`brightness(${.45+.55*d})`};
  const tick=now=>{requestAnimationFrame(tick);if(!on||now-last<80)return;last=now;const s=now/1000;drawClouds(s);if(!tick.n||now-tick.n>500){tick.n=now;applyNight()}
   if(layerState.auto)map.getSource('cars').setData(fc(SIM.cars.map(a=>pt([a.lo,a.la]))));if(layerState.velo)map.getSource('bikes').setData(fc(SIM.bikes.map(a=>pt([a.lo,a.la]))));
-  map.getSource('veh').setData(fc(oevNow().map(v=>pt([v.lo,v.la],{type:v.kind,kind:v.kind,line:v.line,hs:v.hs,next:v.next,nextT:v.nextT}))));
+  map.getSource('veh').setData(fc(oevNow().map(v=>pt([v.lo,v.la],{type:v.kind,kind:v.kind,line:v.line,hs:v.hs,next:v.next,nextT:v.nextT,rt:v.rt,dly:v.dly,dc:v.dc}))));
   if(layerState.pend)map.getSource('pdots').setData(fc(FLOWS.flatMap(F=>{const nd=Math.max(3,Math.round(F.w/1000));return Array.from({length:nd},(_,k)=>pt(along(F.p,(s/14+k/nd)%1)))})))};
  requestAnimationFrame(tick);
  return{goTo:k=>map.flyTo({...VIEWS[k],duration:still?0:1400,essential:true}),zoom:f=>map.zoomTo(map.getZoom()+(f<1?.7:-.7)),rotate:d=>map.rotateTo(map.getBearing()+(d>0?25:-25)),tilt:d=>map.easeTo({pitch:Math.max(0,Math.min(80,map.getPitch()+(d>0?10:-10)))}),
