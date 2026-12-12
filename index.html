@@ -258,20 +258,20 @@ const oevNow=()=>{const out=[];out.canc=0;if(!OEV.ready)return out;const m0=SIM.
 /* ---------- Echtzeit: Prognosen GTFS-RT von opentransportdata.swiss über /api/rt ---------- */
 const RT={ok:false,reason:'',at:0,ts:0,matched:0,last:null,set:[]};
 const ymd=d=>`${d.getUTCFullYear()}${String(d.getUTCMonth()+1).padStart(2,'0')}${String(d.getUTCDate()).padStart(2,'0')}`;
-RT.live=()=>{if(!RT.ok||SIM.dayKey!=='heute'||SIM.speed!==1||Date.now()/1000-RT.at>240)return false;let d=Math.abs(SIM.tod()-zhSec());d=Math.min(d,86400-d);return d<120};
+RT.live=()=>{if(!RT.ok||RT.muster||SIM.dayKey!=='heute'||SIM.speed!==1||Date.now()/1000-RT.at>240)return false;let d=Math.abs(SIM.tod()-zhSec());d=Math.min(d,86400-d);return d<120};
 RT.stand=()=>new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit'}).format(new Date((RT.ts||RT.at)*1000));
-RT.apply=j=>{RT.set.forEach(tr=>{tr.rt=null});RT.set=[];RT.matched=0;if(!OEV.ready||!j||!j.u)return;
- const idx=new Map(),put=(tr,day)=>{const k=day+'|'+tr.rid+'|'+tr.st;(idx.get(k)||idx.set(k,[]).get(k)).push(tr)},d0=zhDate(),t0=ymd(d0),y0=ymd(new Date(d0-864e5));
+RT.apply=j=>{RT.set.forEach(tr=>{tr.rt=null});RT.set=[];RT.matched=0;if(!OEV.ready||!j||!j.u)return;RT.muster=zhDate()<OEV.start||(zhDate()-OEV.start)/864e5>=OEV.n;if(RT.muster)return;
+ const idx=new Map(),put=(tr,day)=>{const k=day+'|'+tr.rid.split('-').slice(0,2).join('-')+'|'+tr.st;(idx.get(k)||idx.set(k,[]).get(k)).push(tr)},d0=zhDate(),t0=ymd(d0),y0=ymd(new Date(d0-864e5));
  OEV.today.forEach(tr=>put(tr,t0));OEV.yday.forEach(tr=>put(tr,y0));
- for(const[rid,st,day,rel,L]of j.u){const c=idx.get(day+'|'+rid+'|'+st);if(!c)continue;let tr=c[0];
-  if(c.length>1){let best=-1;for(const x of c){const nums=new Set(x.s.map(i=>OEV.stops[i][3]));const sc=L.reduce((a,e)=>a+(nums.has(e[1])?1:0),0);if(sc>best){best=sc;tr=x}}}
-  if(tr.rt)continue;const n=tr.s.length,mark=new Array(n);let ptr=0,first=-1;
+ for(const[rid,st,day,rel,L]of j.u){const c=idx.get(day+'|'+rid+'|'+st);if(!c)continue;let tr=null,best=0;
+  for(const x of c){if(x.rt)continue;const nums=new Set(x.s.map(i=>OEV.stops[i][3]));const sc=L.reduce((a,e)=>a+(nums.has(e[1])?1:0),0);if(sc>best){best=sc;tr=x}}
+  if(!tr)continue;const n=tr.s.length,mark=new Array(n);let ptr=0,first=-1;
   for(const[seq,num,dl]of L){let i=-1;for(let q=ptr;q<n;q++)if(OEV.stops[tr.s[q]][3]===num){i=q;break}if(i<0){const q=seq-1-tr.off;if(q>=ptr&&q<n)i=q}if(i<0)continue;mark[i]=dl;ptr=i;if(first<0)first=i}
   if(first<0&&rel!==3)continue;const dl=new Array(n),te=new Array(n);let cur=first>=0?mark[first]:0;
   for(let i=0;i<n;i++){if(mark[i]!==undefined)cur=mark[i];dl[i]=cur;te[i]=tr.t[i]+cur/60;if(i&&te[i]<te[i-1])te[i]=te[i-1]}
   tr.rt={dl,te,canc:rel===3};RT.set.push(tr);RT.matched++}};
 RT.poll=()=>{if(document.hidden||SIM.dayKey!=='heute')return;fetch('/api/rt',{cache:'no-cache'}).then(r=>r.json()).then(j=>{if(j&&j.ok){RT.ok=true;RT.reason='';RT.at=j.at;RT.ts=j.ts;RT.last=j;RT.apply(j)}else{RT.ok=false;RT.reason=(j&&j.reason)||'quelle'}}).catch(()=>{RT.ok=false;RT.reason='quelle'})};
-RT.text=()=>{if(!RT.ok)return'Echtzeit: '+({nokey:'nicht eingerichtet',auth:'Schlüssel ungültig',limit:'Abfragelimite erreicht'}[RT.reason]||(RT.reason?'Quelle nicht erreichbar':'wird geprüft'));if(!RT.live())return'Echtzeit nur bei «Jetzt» mit Tempo 1×';return`Echtzeit, Stand ${RT.stand()}, ${RT.matched} Fahrten`};
+RT.text=()=>{if(!RT.ok)return'Echtzeit: '+({nokey:'nicht eingerichtet',auth:'Schlüssel ungültig',limit:'Abfragelimite erreicht'}[RT.reason]||(RT.reason?'Quelle nicht erreichbar':'wird geprüft'));if(RT.muster)return'Echtzeit ab 13.12.2026, Beginn Fahrplan 2027';if(!RT.live())return'Echtzeit nur bei «Jetzt» mit Tempo 1×';return`Echtzeit, Stand ${RT.stand()}, ${RT.matched} Fahrten`};
 OEV.onReady(()=>{RT.poll();setInterval(RT.poll,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()/1000-RT.at>30)RT.poll()})});
 const dtxt=s=>{const m=Math.round(s/60);return m>0?`+${m} min`:m<0?`${m} min`:'ohne Verspätung'};
 const vehInfo=v=>showInfo(`${KIND[v.kind]} ${v.line}`,`nach ${v.hs}`,`Nächster Halt: ${v.next}, ${hm(v.nextT)}`+(v.rt?`\nPrognose: ${hm(v.nextT+v.dly/60)}, ${dtxt(v.dly)}`:''),v.rt?`Echtzeit, Stand ${RT.stand()}`:`Fahrplan 2027, ${OEV.dayLabel}, ohne Echtzeit`);

@@ -86,7 +86,7 @@ for tid,seq in kept.items():
 T=[[p,h,ts[0],','.join(str(ts[i]-ts[i-1]) for i in range(1,len(ts))),base64.b64encode(bytes(b)).decode()]+([st0,off] if (st0!=ts[0] or off) else []) for (p,h,ts,st0,off),b in merged.items()]
 json.dump({'feed':'GTFS_FP2027_20261210','start':'2026-12-13','n':N,'stops':S,'routes':R,'pats':P,'hs':H,'trips':T},open(OUT,'w'),separators=(',',':'),ensure_ascii=False)
 os.makedirs(os.path.join(os.path.dirname(OUT) or '.','netlify','lib'),exist_ok=True)
-open(os.path.join(os.path.dirname(OUT) or '.','netlify','lib','routes.mjs'),'w').write('// erzeugt von scripts/gtfs_li2.py aus '+'GTFS_FP2027_20261210'+'\nexport default '+json.dumps([r[2] for r in R])+';\n')
+open(os.path.join(os.path.dirname(OUT) or '.','netlify','lib','routes.mjs'),'w').write('// erzeugt von scripts/gtfs_li2.py aus '+'GTFS_FP2027_20261210'+'\nexport const LINES = '+json.dumps(sorted({'-'.join(r[2].split('-')[:2]) for r in R}))+';\nexport const STOPS = '+json.dumps(sorted({x[3] for x in S if x[3]}))+';\n')
 print('Fahrten mit Luecken in stop_sequence',len(gaps))
 print('trips',len(T),'pats',len(P),'stops',len(S),'routes',len(R))
 # Kontrolle: Busse gleichzeitig
