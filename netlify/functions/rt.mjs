@@ -39,7 +39,7 @@ const stopNum = id => { const m = /sloid:(\d+)/.exec(id) || /^\D*(\d+)/.exec(id)
 const toMin = t => { const p = t.split(':'); return p.length < 2 ? -1 : (+p[0]) * 60 + (+p[1]); };
 
 function parsePb(b) {
-  const out = { ts: 0, ver: '', all: 0, u: [] };
+  const out = { ts: 0, ver: '', all: 0, u: [], seen: new Set() };
   fields(b, 0, b.length, (f, v, lo, a, e) => {
     if (f === 1 && e) fields(b, a, e, (f2, v2, lo2, a2, e2) => { if (f2 === 3) out.ts = v2; else if (f2 === 4 && e2) out.ver = str(b, a2, e2); });
     else if (f === 2 && e) {
@@ -54,6 +54,7 @@ function parsePb(b) {
           });
           else if (f3 === 2 && e3) stus.push([a3, e3]);
         });
+        if (trip.route.startsWith('92-') && out.seen.size < 400) out.seen.add(trip.route);
         if (!WANT.has(trip.route)) return;
         const L = [];
         let last = null;
@@ -113,16 +114,17 @@ const send = (body, sec) => new Response(JSON.stringify(body), { headers: {
   'Netlify-CDN-Cache-Control': `public, durable, s-maxage=${sec}, stale-while-revalidate=60`,
 } });
 
-export default async () => {
+export default async (req) => {
+  const diag = new URL(req.url).searchParams.has('diag');
   const key = process.env.OTD_API_KEY;
   if (!key) return send({ ok: false, reason: 'nokey' }, 30);
   const now = Date.now();
-  if (cache && now - cache.at < TTL) return send(cache.body, 30);
+  if (cache && now - cache.at < TTL) return send(diag ? { ...cache.body, u: cache.body.u.slice(0, 3), seen: cache.seen } : cache.body, 30);
   try {
     pending ||= load(key).finally(() => { pending = null; });
     const d = await pending;
-    cache = { at: Date.now(), body: { ok: true, at: Math.round(Date.now() / 1000), ts: d.ts, ver: d.ver, all: d.all, n: d.u.length, u: d.u } };
-    return send(cache.body, 30);
+    cache = { at: Date.now(), seen: [...(d.seen || [])].sort(), body: { ok: true, at: Math.round(Date.now() / 1000), ts: d.ts, ver: d.ver, all: d.all, n: d.u.length, u: d.u } };
+    return send(diag ? { ...cache.body, u: cache.body.u.slice(0, 3), seen: cache.seen } : cache.body, 30);
   } catch (e) {
     if (cache && now - cache.at < 180000) return send(cache.body, 20); // letzte gültige Antwort, höchstens 3 Minuten alt
     return send({ ok: false, reason: e.reason || 'quelle' }, 20);
