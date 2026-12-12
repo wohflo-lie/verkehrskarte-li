@@ -37,7 +37,7 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0
 .time{margin-top:10px;border-top:1px solid #dcd9cf;padding-top:10px}
 .trow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #clock{font:500 24px "DM Mono",monospace;letter-spacing:-.02em}
-#dayl{font-size:12px;color:var(--mute);flex:1;line-height:1.2}
+#dayl{font-size:12px;color:var(--mute);flex:1;line-height:1.25;white-space:pre-line}
 #tslider{width:100%;accent-color:#1e2029;margin:8px 0 6px;height:24px}
 .chips button,#now{border:1.5px solid var(--ink);background:none;border-radius:20px;padding:4px 10px;font:500 13px Figtree,sans-serif;cursor:pointer;color:var(--ink);min-height:30px}
 .chips button[aria-pressed=true]{background:var(--li);border-color:var(--li)}
@@ -280,6 +280,16 @@ const cloudCanvas=seed=>{let r=seed*9301+49297;const rnd=()=>(r=(r*9301+49297)%2
  const d=x.getImageData(0,0,w,h);for(let i=3;i<d.data.length;i+=4){const a=d.data[i];d.data[i]=a<40?0:Math.min(255,Math.round(a/50)*60)}x.putImageData(d,0,0);return c};
 const CLOUDS=Array.from({length:8},(_,i)=>cloudCanvas(i+3));
 
+/* ---------- Sonnenstand Vaduz (47.14 N, 9.52 E): Tag/Nacht ---------- */
+const SUN={d:1,sr:480,ss:1000};
+const lastSun=(y,m)=>{const d=new Date(Date.UTC(y,m+1,0));return d.getUTCDate()-d.getUTCDay()};
+SUN.calc=()=>{const D=SIM.date||new Date(),y=D.getUTCFullYear(),n=Math.round((D-Date.UTC(y,0,1))/864e5)+1,mo=D.getUTCMonth(),da=D.getUTCDate();
+ const dst=(mo>2&&mo<9)||(mo===2&&da>=lastSun(y,2))||(mo===9&&da<lastSun(y,9));
+ const dec=23.44*Math.sin(2*Math.PI*(284+n)/365)*Math.PI/180,lat=47.14*Math.PI/180,B=2*Math.PI*(n-81)/364,eot=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
+ const noon=720+(15-9.52)*4-eot+(dst?60:0),H=Math.acos(Math.max(-1,Math.min(1,(Math.sin(-0.833*Math.PI/180)-Math.sin(lat)*Math.sin(dec))/(Math.cos(lat)*Math.cos(dec)))))*180/Math.PI;
+ SUN.sr=noon-H*4;SUN.ss=noon+H*4;const m=SIM.tod()/60,tw=40;SUN.d=Math.max(0,Math.min(1,Math.min((m-SUN.sr+tw)/(2*tw),(SUN.ss+tw-m)/(2*tw))));return SUN};
+const mixC=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),Bc=p(b);return'#'+A.map((v,i)=>Math.round(v+(Bc[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+
 /* ---------- Symbole: Pixel-Glyphen wie im Moodboard ---------- */
 const GLYPH={bus:['.#####.','#.#.#.#','#######','#######','.#...#.'],train:['#########','#.##.##.#','#########','.#.....#.'],car:['..###..','.#...#.','#######','#######','.#...#.'],bike:['....##.','...#...','.#.#.#.','#.#.#.#','.#...#.']};
 const ICOL={bus:'#d3f26a',night:'#9cc21e',train:'#ff5a2c',car:'#ffd21f',bike:'#22a35a'};
@@ -308,7 +318,10 @@ V.voxel=(()=>{
  const scene=new THREE.Scene();scene.background=new THREE.Color('#3530c0');scene.fog=new THREE.Fog('#3530c0',38,85);
  const clouds=CLOUDS.concat(CLOUDS).map((cv,i)=>{const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,opacity:.85,depthWrite:false,fog:false}));const w=3.5+((i*37)%4);sp.scale.set(w,w*.45,1);sp.position.set(-16+((i*53)%32),10+((i*17)%4),-24+((i*71)%48));sp.userData.v=.12+((i*13)%5)*.03;scene.add(sp);return sp});
  const cam=new THREE.PerspectiveCamera(42,1,.1,300);
- scene.add(new THREE.AmbientLight(0xffffff,.55));const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(-12,20,10);scene.add(sun);
+ const amb=new THREE.AmbientLight(0xffffff,.55);scene.add(amb);const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(-12,20,10);scene.add(sun);
+ const stars=(()=>{const g=new THREE.BufferGeometry(),P=[];for(let i=0;i<700;i++){const a=Math.random()*Math.PI*2,e=Math.random()*1.2+.08,r=150;P.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));return new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}))})();scene.add(stars);
+ const skyDay=new THREE.Color('#3530c0'),skyNight=new THREE.Color('#0b0a26'),cloudDay=new THREE.Color('#ffffff'),cloudNight=new THREE.Color('#5d5aa0');
+ const applyNight=()=>{const d=SUN.d;scene.background.copy(skyNight).lerp(skyDay,d);scene.fog.color.copy(scene.background);ground.material.color.set(mixC('#0a0920','#2c28a8',d));amb.intensity=.14+.41*d;sun.intensity=.06+.74*d;stars.material.opacity=(1-d)*.9;clouds.forEach(c=>c.material.color.copy(cloudNight).lerp(cloudDay,d))};
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:'#2c28a8'}));ground.rotation.x=-Math.PI/2;ground.position.y=-.01;scene.add(ground);
  const groups={oev:new THREE.Group(),auto:new THREE.Group(),velo:new THREE.Group(),pend:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
  const cols=Math.round((LON1-LON0)*KX/CELL),rows=Math.round((LAT1-LAT0)*KZ/CELL),x0=X(LON0),z0=Z(LAT1),H=new Float32Array(cols*rows);
@@ -374,6 +387,7 @@ V.voxel=(()=>{
    if(groups.oev.visible){const vs=oevNow();curV={bus:vs.filter(v=>v.kind==='bus'),night:vs.filter(v=>v.kind==='night'),rail:vs.filter(v=>v.kind==='rail')};putAgents(busMesh,curV.bus,250);putAgents(nightMesh,curV.night,40);putAgents(railMesh,curV.rail,60)}
    if(groups.auto.visible)putAgents(carMesh,SIM.cars,3000);if(groups.velo.visible)putAgents(bikeMesh,SIM.bikes,400);
    arcs.forEach(a=>a.o.position.copy(a.cv.getPointAt((s/14+a.ph)%1)))}
+  if(!loop.n||now-loop.n>500){loop.n=now;SUN.calc();applyNight()}
   const dtc=Math.min(.1,(now-(loop.l||now))/1000);loop.l=now;clouds.forEach(c=>{c.position.x+=c.userData.v*dtc;if(c.position.x>18)c.position.x=-18});
   ctr.update();renderer.render(scene,cam);
   if(built&&layerState.lab){const w=innerWidth/2,h=innerHeight/2;labs.forEach(l=>{tmp.copy(l.v).project(cam);const vis=tmp.z<1&&Math.abs(tmp.x)<1.1&&Math.abs(tmp.y)<1.1&&cam.position.distanceTo(l.v)<60;l.e.style.display=vis?'':'none';if(vis)l.e.style.transform=`translate(${(tmp.x*w+w).toFixed(1)}px,${(-tmp.y*h+h).toFixed(1)}px) translate(-50%,-140%)`})}};
@@ -408,18 +422,23 @@ const initKarte=async()=>{
  map.addSource('zs',{type:'geojson',data:fc(ZS.map(([nm,lo,la,v])=>({type:'Feature',properties:{kind:'Zählstelle Auto',name:nm,val:v.toLocaleString('de-CH')+' Fz. pro Tag',ex:1,h:v/20000*900},geometry:{type:'Polygon',coordinates:[[[lo-.0008,la-.00055],[lo+.0008,la-.00055],[lo+.0008,la+.00055],[lo-.0008,la+.00055],[lo-.0008,la-.00055]]]}})))});
  map.addSource('veh',{type:'geojson',data:fc([])});
  map.addSource('pdots',{type:'geojson',data:fc([])});
+ map.addSource('night',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[8,46],[11,46],[11,48],[8,48],[8,46]]]}}});
+ map.addLayer({id:'night',type:'fill',source:'night',paint:{'fill-color':'#100e38','fill-opacity':0}});
+ if(map.getSource('base_v1.0.0'))map.addLayer({id:'bld3d',type:'fill-extrusion',source:'base_v1.0.0','source-layer':'building',minzoom:12.5,paint:{'fill-extrusion-color':'#e4e1f3','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':['interpolate',['linear'],['zoom'],12.5,0,13.5,.9]}});
  map.addLayer({id:'pend-lines',type:'line',source:'pend',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#9d86ee','line-width':['interpolate',['linear'],['get','w'],1500,3,6500,12],'line-opacity':.8}});
  map.addLayer({id:'bus-lines',type:'line',source:'lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#8fb51a','line-width':['interpolate',['linear'],['zoom'],10,1.4,14,3.2],'line-opacity':.85}});
  map.addLayer({id:'rail',type:'line',source:'rail',paint:{'line-color':'#ff5a2c','line-width':2.5,'line-dasharray':[2,1.5]}});
  map.addLayer({id:'zs',type:'fill-extrusion',source:'zs',paint:{'fill-extrusion-color':'#ffd21f','fill-extrusion-height':['get','h'],'fill-extrusion-opacity':.95}});
  Object.entries(ICONS).forEach(([k,c])=>{if(!map.hasImage('i-'+k))map.addImage('i-'+k,c.getContext('2d').getImageData(0,0,c.width,c.height),{pixelRatio:2})});
  const SYM={'icon-allow-overlap':true,'icon-ignore-placement':true};
- map.addLayer({id:'cars',type:'symbol',source:'cars',layout:{...SYM,'icon-image':'i-car','icon-size':['interpolate',['linear'],['zoom'],10,.35,14,.85]}});
+ map.addLayer({id:'cars-glow',type:'circle',source:'cars',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,3,14,9],'circle-color':'#ffd21f','circle-blur':1,'circle-opacity':0}});
+ map.addLayer({id:'cars',type:'symbol',source:'cars',layout:{...SYM,'icon-image':'i-car','icon-size':['interpolate',['linear'],['zoom'],10,.22,12,.38,14,.8]}});
  map.addLayer({id:'bikes',type:'symbol',source:'bikes',layout:{...SYM,'icon-image':'i-bike','icon-size':['interpolate',['linear'],['zoom'],10,.4,14,.95]}});
  map.addLayer({id:'stops',type:'circle',source:'stops',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,1.5,14,4.5],'circle-color':'#ffffff','circle-stroke-color':'#8fb51a','circle-stroke-width':1.5,'circle-pitch-alignment':'map'}});
  map.addLayer({id:'pdots',type:'circle',source:'pdots',paint:{'circle-radius':3.5,'circle-color':'#ffffff','circle-stroke-color':'#3530c0','circle-stroke-width':1.5}});
+ map.addLayer({id:'veh-glow',type:'circle',source:'veh',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,8,14,20],'circle-color':['match',['get','type'],'rail','#ff5a2c','#d3f26a'],'circle-blur':1,'circle-opacity':0}});
  map.addLayer({id:'veh',type:'symbol',source:'veh',layout:{...SYM,'icon-image':['match',['get','type'],'rail','i-train','night','i-night','i-bus'],'icon-size':['interpolate',['linear'],['zoom'],10,.75,14,1.35]}});
- const G={oev:['bus-lines','rail','stops'],auto:['zs','cars'],velo:['bikes'],pend:['pend-lines','pdots']};
+ const G={oev:['bus-lines','rail','stops','veh-glow'],auto:['zs','cars','cars-glow'],velo:['bikes'],pend:['pend-lines','pdots']};
  const symbolIds=map.getStyle().layers.filter(l=>l.type==='symbol').map(l=>l.id);
  const setVis=(ids,v)=>ids.forEach(id=>map.getLayer(id)&&map.setLayoutProperty(id,'visibility',v?'visible':'none'));
  const vehFilter=()=>{const t=[];if(layerState.oev)t.push('bus','night','rail');map.setFilter('veh',['in',['get','type'],['literal',t]])};
@@ -434,7 +453,12 @@ const initKarte=async()=>{
  let on=true,last=0;
  const cfx=document.getElementById('cloudfx'),cx2=cfx.getContext('2d');cx2.imageSmoothingEnabled=false;
  const drawClouds=s=>{const a=Math.max(0,Math.min(1,(map.getPitch()-35)/25));cfx.style.opacity=a;if(!a)return;cx2.clearRect(0,0,320,120);CLOUDS.forEach((c,i)=>{const sp=6+(i%4)*2,x=((i*61+s*sp)%420)-60,y=8+((i*29)%50);cx2.drawImage(c,Math.round(x),y,c.width*2,c.height*2)})};
- const tick=now=>{requestAnimationFrame(tick);if(!on||now-last<80)return;last=now;const s=now/1000;drawClouds(s);
+ let lastN=-1;const applyNight=()=>{SUN.calc();const d=Math.round(SUN.d*50)/50;if(d===lastN)return;lastN=d;const n=1-d;
+  map.setPaintProperty('night','fill-opacity',.62*n);if(map.getLayer('bld3d'))map.setPaintProperty('bld3d','fill-extrusion-color',mixC('#2a2860','#e4e1f3',d));
+  map.setPaintProperty('cars-glow','circle-opacity',.55*n);map.setPaintProperty('veh-glow','circle-opacity',.6*n);map.setPaintProperty('hill','hillshade-highlight-color',mixC('#3a3878','#ffffff',d));
+  try{map.setSky({'sky-color':mixC('#0b0a26','#3530c0',d),'horizon-color':mixC('#2a2860','#9a97ee',d),'fog-color':mixC('#1a1846','#ece9df',d),'sky-horizon-blend':.5,'horizon-fog-blend':.6,'fog-ground-blend':.9})}catch(e){}
+  cfx.style.filter=`brightness(${.45+.55*d})`};
+ const tick=now=>{requestAnimationFrame(tick);if(!on||now-last<80)return;last=now;const s=now/1000;drawClouds(s);if(!tick.n||now-tick.n>500){tick.n=now;applyNight()}
   if(layerState.auto)map.getSource('cars').setData(fc(SIM.cars.map(a=>pt([a.lo,a.la]))));if(layerState.velo)map.getSource('bikes').setData(fc(SIM.bikes.map(a=>pt([a.lo,a.la]))));
   map.getSource('veh').setData(fc(oevNow().map(v=>pt([v.lo,v.la],{type:v.kind,kind:v.kind,line:v.line,hs:v.hs,next:v.next,nextT:v.nextT}))));
   if(layerState.pend)map.getSource('pdots').setData(fc(FLOWS.flatMap(F=>{const nd=Math.max(3,Math.round(F.w/1000));return Array.from({length:nd},(_,k)=>pt(along(F.p,(s/14+k/nd)%1)))})))};
@@ -446,7 +470,7 @@ const initKarte=async()=>{
 /* ---------- Steuerung ---------- */
 const pbody=document.getElementById('pbody'),foldB=document.getElementById('fold');const setFold=o=>{pbody.hidden=!o;foldB.setAttribute('aria-expanded',String(o))};foldB.addEventListener('click',()=>setFold(pbody.hidden));setFold(innerWidth>640);
 const slider=document.getElementById('tslider'),clockEl=document.getElementById('clock'),daylEl=document.getElementById('dayl');let dragging=false;
-const uiTick=()=>{const m=SIM.tod()/60;clockEl.textContent=hm(m);if(!dragging)slider.value=Math.floor(m);daylEl.textContent=OEV.ready?OEV.dayLabel:'Fahrplan wird geladen'};
+const uiTick=()=>{const m=SIM.tod()/60;clockEl.textContent=hm(m);if(!dragging)slider.value=Math.floor(m);SUN.calc();daylEl.textContent=(OEV.ready?OEV.dayLabel:'Fahrplan wird geladen')+`\nSonne ${hm(SUN.sr)} bis ${hm(SUN.ss)}`};
 slider.addEventListener('input',()=>{dragging=true;SIM.base=(+slider.value)*60-SIM.t;uiTick()});slider.addEventListener('change',()=>{dragging=false});
 const setTempo=v=>{SIM.speed=v;document.querySelectorAll('.tempo button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.s===v))};
 document.querySelectorAll('#days button').forEach(b=>b.addEventListener('click',()=>{SIM.dayKey=b.dataset.d;document.querySelectorAll('#days button').forEach(x=>x.setAttribute('aria-pressed',x===b));OEV.setDay();uiTick()}));
