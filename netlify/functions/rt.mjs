@@ -1,10 +1,13 @@
 // Echtzeitprognosen (GTFS-RT TripUpdates) von opentransportdata.swiss, gefiltert auf die Linien der Karte.
 // Der API-Schlüssel steht nur in der Netlify-Umgebungsvariable OTD_API_KEY, nie im Code.
 // Limite der Quelle: 2 Abfragen pro Minute. Darum wird die Antwort 30 Sekunden zwischengespeichert.
-import ROUTES from '../lib/routes.mjs';
+import { LINES, STOPS } from '../lib/routes.mjs';
 
 const SRC = 'https://api.opentransportdata.swiss/la/gtfs-rt';
-const WANT = new Set(ROUTES);
+// Die route_id trägt Variante und Fahrplanjahr (92-11-F-j27-1). Verglichen wird nur der Anfang (92-11),
+// weil sich der Rest zwischen den Fahrplanständen ändert. Dazu muss die Fahrt eine Haltestelle der Karte bedienen.
+const WANT = new Set(LINES), STOP = new Set(STOPS);
+const line = id => id.split('-').slice(0, 2).join('-');
 const TTL = 30000;
 let cache = null; // { at, body }
 let pending = null;
@@ -54,24 +57,26 @@ function parsePb(b) {
           });
           else if (f3 === 2 && e3) stus.push([a3, e3]);
         });
-        if (trip.route.startsWith('92-') && out.seen.size < 400) out.seen.add(trip.route);
-        if (!WANT.has(trip.route)) return;
+        if (!WANT.has(line(trip.route))) return;
         const L = [];
-        let last = null;
+        let last = null, hit = false;
         for (const [sa, se] of stus) {
           let seq = 0, stop = '', rel = 0, arr = null, dep = null;
           fields(b, sa, se, (f4, v4, lo4, a4, e4) => {
             if (f4 === 1) seq = v4; else if (f4 === 4 && e4) stop = str(b, a4, e4); else if (f4 === 5) rel = v4;
             else if ((f4 === 2 || f4 === 3) && e4) fields(b, a4, e4, (f5, v5, lo5) => { if (f5 === 1) { if (f4 === 2) arr = lo5; else dep = lo5; } });
           });
-          const d = dep ?? arr;
+          const d = dep ?? arr, num = stopNum(stop);
+          if (STOP.has(num)) hit = true;
           if (rel === 2 || (d === null && rel !== 1)) continue; // NO_DATA oder ohne Verspätungsangabe
           const key = (d ?? 0) + '/' + rel;
           if (key === last && L.length > 1) continue; // gleiche Verspätung gilt weiter bis zum nächsten Eintrag
           last = key;
-          L.push(rel === 1 ? [seq, stopNum(stop), d ?? 0, 1] : [seq, stopNum(stop), d]);
+          L.push(rel === 1 ? [seq, num, d ?? 0, 1] : [seq, num, d]);
         }
-        out.u.push([trip.route, toMin(trip.start), trip.date, trip.rel, L]);
+        if (!hit) return;
+        out.seen.add(trip.route);
+        out.u.push([line(trip.route), toMin(trip.start), trip.date, trip.rel, L]);
       });
     }
   });
@@ -79,18 +84,19 @@ function parsePb(b) {
 }
 // Zum Testen liefert die Quelle auch JSON. Gleiche Ausgabe wie parsePb.
 function parseJson(j) {
-  const out = { ts: +(j.header?.timestamp || 0), ver: j.header?.feedVersion || '', all: 0, u: [] };
+  const out = { ts: +(j.header?.timestamp || 0), ver: j.header?.feedVersion || '', all: 0, u: [], seen: new Set() };
   for (const en of j.entity || []) {
     out.all++;
     const tu = en.tripUpdate, t = tu?.trip;
-    if (!t || !WANT.has(t.routeId)) continue;
+    if (!t || !WANT.has(line(t.routeId || ''))) continue;
     const REL = { SCHEDULED: 0, ADDED: 1, UNSCHEDULED: 2, CANCELED: 3 }, L = [];
     for (const s of tu.stopTimeUpdate || []) {
       const rel = s.scheduleRelationship === 'SKIPPED' ? 1 : s.scheduleRelationship === 'NO_DATA' ? 2 : 0, d = s.departure?.delay ?? s.arrival?.delay ?? null;
       if (rel === 2 || (d === null && rel !== 1)) continue;
       L.push(rel === 1 ? [s.stopSequence || 0, stopNum(s.stopId || ''), d ?? 0, 1] : [s.stopSequence || 0, stopNum(s.stopId || ''), d]);
     }
-    out.u.push([t.routeId, toMin(t.startTime || ''), t.startDate || '', REL[t.scheduleRelationship] ?? 0, L]);
+    if (!L.some(e => STOP.has(e[1]))) continue;
+    out.u.push([line(t.routeId), toMin(t.startTime || ''), t.startDate || '', REL[t.scheduleRelationship] ?? 0, L]);
   }
   return out;
 }
