@@ -405,7 +405,7 @@ const initKarte=async()=>{
  let style;
  try{const r=await fetch('https://vectortiles.geo.admin.ch/styles/ch.swisstopo.lightbasemap.vt/style.json');if(!r.ok)throw 0;style=await r.json()}catch(e){document.getElementById('mapload')?.remove();host.innerHTML='<div class="msg">Die Basiskarte von swisstopo ist gerade nicht erreichbar.</div>';return null}
  const small=innerWidth<640;
- const VIEWS={all:{center:[9.545,47.155],zoom:small?9.9:10.6,pitch:55,bearing:-20},ober:{center:[9.528,47.118],zoom:small?11.6:12.3,pitch:62,bearing:-25},unter:{center:[9.533,47.21],zoom:small?11.6:12.3,pitch:62,bearing:-25},vaduz:{center:[9.5215,47.1405],zoom:small?15:15.6,pitch:62,bearing:-20},top:{center:[9.545,47.155],zoom:small?9.9:10.6,pitch:0,bearing:0}};
+ const VIEWS={all:{center:[9.545,47.155],zoom:small?9.9:10.6,pitch:55,bearing:-20},ober:{center:[9.528,47.118],zoom:small?11.6:12.3,pitch:62,bearing:-25},unter:{center:[9.533,47.21],zoom:small?11.6:12.3,pitch:62,bearing:-25},vaduz:{center:[9.5195,47.1405],zoom:small?14.8:15.3,pitch:60,bearing:75},top:{center:[9.545,47.155],zoom:small?9.9:10.6,pitch:0,bearing:0}};
  const map=new maplibregl.Map({container:host,style,...VIEWS[curView],maxPitch:80,attributionControl:false,maxBounds:[[9.2,46.85],[9.9,47.45]]});
  map.once('idle',()=>{const l=document.getElementById('mapload');if(l)l.remove();const a=document.querySelector('.maplibregl-ctrl-attrib');if(a)a.classList.remove('maplibregl-compact-show')});
  map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:['© swisstopo','Höhe: Mapzen, AWS','ÖV: opentransportdata.swiss','Autos, Velos: Simulation','Pendler, Zählstellen: Beispiel']}),'bottom-right');
