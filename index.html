@@ -131,6 +131,7 @@ body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset
   <button data-v="all" aria-pressed="true">Übersicht</button>
   <button data-v="ober" aria-pressed="false">Oberland</button>
   <button data-v="unter" aria-pressed="false">Unterland</button>
+  <button data-v="vaduz" aria-pressed="false">Vaduz</button>
   <button data-v="top" aria-pressed="false">Draufsicht</button>
 </div>
 
@@ -366,7 +367,7 @@ V.voxel=(()=>{
   built=true;msg.remove()};
  Promise.all([loadDEM(),GEO]).then(([elev,geo])=>build(elev,geo)).catch(()=>{msg.textContent='Gelände konnte nicht geladen werden'});
  const ctr=new THREE.MapControls(cam,renderer.domElement);ctr.enableDamping=true;ctr.dampingFactor=.08;ctr.screenSpacePanning=false;ctr.minDistance=3;ctr.maxDistance=70;ctr.maxPolarAngle=1.38;
- const views={all:[X(9.545),Z(47.155),[-11,17,19]],ober:[X(9.535),Z(47.115),[-5,6.5,8]],unter:[X(9.535),Z(47.215),[-5,6.5,8]],top:[X(9.545),Z(47.155),[0,40,.01]]};
+ const views={all:[X(9.545),Z(47.155),[-11,17,19]],ober:[X(9.535),Z(47.115),[-5,6.5,8]],unter:[X(9.535),Z(47.215),[-5,6.5,8]],vaduz:[X(9.5215),Z(47.1405),[-1.6,2.2,2.6]],top:[X(9.545),Z(47.155),[0,40,.01]]};
  const v0=views.all;ctr.target.set(v0[0],0,v0[1]);cam.position.set(v0[0]+v0[2][0],v0[2][1],v0[1]+v0[2][2]);
  let fly=null,on=true;
  const goTo=k=>{const[tx,tz,o]=views[k],tt=new THREE.Vector3(tx,0,tz),tp=new THREE.Vector3(tx+o[0],o[1],tz+o[2]);if(still){ctr.target.copy(tt);cam.position.copy(tp);return}fly={t0:performance.now(),a:ctr.target.clone(),b:tt,c:cam.position.clone(),d:tp}};
@@ -404,7 +405,7 @@ const initKarte=async()=>{
  let style;
  try{const r=await fetch('https://vectortiles.geo.admin.ch/styles/ch.swisstopo.lightbasemap.vt/style.json');if(!r.ok)throw 0;style=await r.json()}catch(e){document.getElementById('mapload')?.remove();host.innerHTML='<div class="msg">Die Basiskarte von swisstopo ist gerade nicht erreichbar.</div>';return null}
  const small=innerWidth<640;
- const VIEWS={all:{center:[9.545,47.155],zoom:small?9.9:10.6,pitch:55,bearing:-20},ober:{center:[9.528,47.118],zoom:small?11.6:12.3,pitch:62,bearing:-25},unter:{center:[9.533,47.21],zoom:small?11.6:12.3,pitch:62,bearing:-25},top:{center:[9.545,47.155],zoom:small?9.9:10.6,pitch:0,bearing:0}};
+ const VIEWS={all:{center:[9.545,47.155],zoom:small?9.9:10.6,pitch:55,bearing:-20},ober:{center:[9.528,47.118],zoom:small?11.6:12.3,pitch:62,bearing:-25},unter:{center:[9.533,47.21],zoom:small?11.6:12.3,pitch:62,bearing:-25},vaduz:{center:[9.5215,47.1405],zoom:small?15:15.6,pitch:62,bearing:-20},top:{center:[9.545,47.155],zoom:small?9.9:10.6,pitch:0,bearing:0}};
  const map=new maplibregl.Map({container:host,style,...VIEWS[curView],maxPitch:80,attributionControl:false,maxBounds:[[9.2,46.85],[9.9,47.45]]});
  map.once('idle',()=>{const l=document.getElementById('mapload');if(l)l.remove();const a=document.querySelector('.maplibregl-ctrl-attrib');if(a)a.classList.remove('maplibregl-compact-show')});
  map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:['© swisstopo','Höhe: Mapzen, AWS','ÖV: opentransportdata.swiss','Autos, Velos: Simulation','Pendler, Zählstellen: Beispiel']}),'bottom-right');
