@@ -112,6 +112,8 @@ body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset
   <button class="tg" data-k="auto" aria-pressed="true"><i style="background:var(--ye)"></i>Autos<em></em></button>
   <button class="tg" data-k="velo" aria-pressed="true"><i style="background:var(--gr)"></i>Velos<em></em></button>
   <button class="tg" data-k="pend" aria-pressed="true"><i style="background:var(--la)"></i>Pendlerströme<em></em></button>
+  <button class="tg" data-k="zs" aria-pressed="true"><i style="background:#1e2029"></i>Zählstellen<em></em></button>
+  <button class="tg" data-k="br" aria-pressed="true"><i style="background:#fff;outline:2px solid #1e2029;outline-offset:-2px"></i>Rheinbrücken<em></em></button>
   <button class="tg" data-k="lab" aria-pressed="true"><i style="background:#fff;outline:1px solid #ccc"></i>Ortsnamen<em></em></button>
   <div class="time">
    <div class="trow"><b id="clock">--:--</b><span id="dayl">Fahrplan wird geladen</span><button id="now">Jetzt</button></div>
@@ -158,7 +160,8 @@ const LINES=[
  {n:'Schaan → Buchs',p:[[9.509,47.166],[9.49,47.168],[9.475,47.168]],k:2}];
 const RAIL=[[9.62,47.255],[9.598,47.238],[9.565,47.222],[9.545,47.205],[9.53,47.19],[9.512,47.172],[9.49,47.17],[9.475,47.168],[9.44,47.17]];
 const VELO=[[9.4785,47.062],[9.4925,47.09],[9.5055,47.12],[9.4995,47.16],[9.4925,47.185],[9.5075,47.215],[9.4995,47.24]];
-const ZS=[['Balzers',9.502,47.07,9800],['Triesen',9.524,47.1,12400],['Vaduz Rheinbrücke',9.503,47.14,17300],['Schaan',9.507,47.175,15100],['Bendern Rheinbrücke',9.506,47.214,13600],['Nendeln',9.545,47.2,11200],['Schaanwald Zoll',9.572,47.222,16800]];
+/* Zählstellen: Amt für Tiefbau und Geoinformation, verkehrszaehlstellen_li.zip (Lage und Monatswerte) */
+const ZSD=fetch('daten/zaehlstellen.json').then(r=>r.json()).then(j=>[...j.miv.map(z=>({...z,typ:'miv',zs:1})),...j.rad.map(z=>({...z,typ:'rad',zs:1}))]).catch(()=>[]);
 /* Pendlerströme über die Grenzübergänge. Total je Land nach Beschäftigung 2024 (CH 61.2 %, AT 34.6 % von 24'943), Aufteilung auf Übergänge: Beispiel */
 const FLOWS=[
  {n:'Buchs SG → Rheinbrücke Schaan → Schaan, Vaduz',w:4200,p:[[9.475,47.168],[9.4915,47.1665],[9.509,47.166],[9.515,47.155],[9.521,47.141]]},
@@ -202,13 +205,33 @@ const loadGeo=async()=>{if(!window.maplibregl)throw new Error('lib');const d=doc
   const li=q('administrative_unit').filter(x=>x.properties.iso_a2==='LI'&&x.properties.class==='country').flatMap(x=>x.geometry.type==='Polygon'?[x.geometry.coordinates[0]]:x.geometry.coordinates.map(p=>p[0]));
   const rhine=q('waterway').filter(x=>x.properties.name==='Rhein').flatMap(x=>x.geometry.type==='LineString'?[x.geometry.coordinates]:x.geometry.coordinates);
   const f=q('transportation'),car=[],bike=[],seen=new Set();
+  /* Brücken: jede Strasse, Bahn oder jeder Weg, der die Mittellinie des Rheins schneidet */
+  const rseg=[];rhine.forEach(l=>{for(let i=1;i<l.length;i++)rseg.push([l[i-1],l[i]])});const braw=[];
+  const isect=(a,b,c,d)=>{const ux=b[0]-a[0],uy=b[1]-a[1],vx=d[0]-c[0],vy=d[1]-c[1],den=ux*vy-uy*vx;if(!den)return null;const t=((c[0]-a[0])*vy-(c[1]-a[1])*vx)/den,u=((c[0]-a[0])*uy-(c[1]-a[1])*ux)/den;return t>=0&&t<=1&&u>=0&&u<=1?[a[0]+t*ux,a[1]+t*uy]:null};
+  const mD=(a,b)=>Math.hypot((a[0]-b[0])*75800,(a[1]-b[1])*111200);
+  const cut=(c,i,P,len)=>{const A=[P],B=[P];let d=0,prev=P;for(let k=i;k>=0;k--){const s=mD(prev,c[k]);if(d+s>len){const t=(len-d)/s;A.push([prev[0]+(c[k][0]-prev[0])*t,prev[1]+(c[k][1]-prev[1])*t]);break}A.push(c[k]);d+=s;prev=c[k]}d=0;prev=P;for(let k=i+1;k<c.length;k++){const s=mD(prev,c[k]);if(d+s>len){const t=(len-d)/s;B.push([prev[0]+(c[k][0]-prev[0])*t,prev[1]+(c[k][1]-prev[1])*t]);break}B.push(c[k]);d+=s;prev=c[k]}return A.reverse().concat(B.slice(1))};
+  if(rseg.length)f.forEach(x=>{const pr=x.properties,cls=pr.class;if(!cls||cls==='ferry'||pr.brunnel==='tunnel')return;const g=x.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+   ls.forEach(c=>{for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i];if(Math.max(a[1],b[1])<47.04||Math.min(a[1],b[1])>47.28)continue;for(const[r1,r2]of rseg){if(Math.max(a[0],b[0])<Math.min(r1[0],r2[0])||Math.min(a[0],b[0])>Math.max(r1[0],r2[0])||Math.max(a[1],b[1])<Math.min(r1[1],r2[1])||Math.min(a[1],b[1])>Math.max(r1[1],r2[1]))continue;const P=isect(a,b,r1,r2);if(P){braw.push({P,c:cut(c,i-1,P,95),typ:cls==='rail'?'rail':CARC[cls]?'road':'lv'});break}}}})});
+  const bridges=[];braw.sort((a,b)=>({road:0,rail:1,lv:2}[a.typ]-({road:0,rail:1,lv:2}[b.typ])));braw.forEach(b=>{if(!bridges.some(o=>mD(o.P,b.P)<(o.typ===b.typ?120:25)))bridges.push(b)});
   const BUSF={motorway:1,trunk:.9,primary:.8,secondary:.85,tertiary:.95,minor:1.2,service:1.8},busL=[],railL=[];
   f.forEach(x=>{const cls=x.properties.class;if(!CARC[cls]&&!BIKEC[cls]&&!BUSF[cls]&&cls!=='rail')return;const g=x.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
    ls.forEach(c=>{if(c.length<2)return;const k=c[0].join()+'|'+c[c.length-1].join()+'|'+c.length;if(seen.has(k))return;seen.add(k);if(!c.some(p=>p[0]>BB[0]&&p[0]<BB[2]&&p[1]>BB[1]&&p[1]<BB[3]))return;
     if(BUSF[cls])busL.push({c,f:BUSF[cls]});if(cls==='rail'&&x.properties.subclass==='rail')railL.push({c,f:1});
     if(CARC[cls]){const sg=segFrom(c,cls,CARC);if(sg)car.push(sg)}if(BIKEC[cls]){const sg=segFrom(c,cls,BIKEC);if(sg)bike.push(sg)}})});
-  if(!car.length)throw new Error('leer');return{car:mkNet(car),bike:mkNet(bike),li,rhine,busL,railL}}finally{m.remove();d.remove()}};
+  if(!car.length)throw new Error('leer');return{car:mkNet(car),bike:mkNet(bike),li,rhine,busL,railL,bridges}}finally{m.remove();d.remove()}};
 const GEO=loadGeo();
+const n1000=v=>Math.round(v).toLocaleString('de-CH');
+const BRT={road:'Strassenbrücke über den Rhein',rail:'Eisenbahnbrücke über den Rhein',lv:'Brücke für Velo und Fussverkehr über den Rhein'};
+const BRIDGES=Promise.all([GEO,ZSD]).then(([g,zs])=>{const mD=(a,b)=>Math.hypot((a[0]-b[0])*75800,(a[1]-b[1])*111200),L=g.bridges.map(b=>({...b}));
+ const nearZ=(P,typ,re,max)=>{let best=null,bd=max;zs.forEach(z=>{if(z.typ!==typ||!re.test(z.name))return;const d=mD(P,[z.lo,z.la]);if(d<bd){bd=d;best=z}});return best};
+ /* Velobrücken, die in den Kartendaten dieser Zoomstufe fehlen: aus der Lage der Zählstelle, quer zum Rhein */
+ zs.filter(z=>z.typ==='rad'&&/LV.Brücke|Energiebrücke|Holzbrücke/.test(z.name)).forEach(z=>{const Z0=[z.lo,z.la];let best=null,bd=1e9;g.rhine.forEach(l=>{for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],ux=(b[0]-a[0])*75800,uy=(b[1]-a[1])*111200,wx=(Z0[0]-a[0])*75800,wy=(Z0[1]-a[1])*111200,t=Math.max(0,Math.min(1,(wx*ux+wy*uy)/((ux*ux+uy*uy)||1))),P=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],d=mD(P,Z0);if(d<bd){bd=d;const n=Math.hypot(ux,uy)||1;best={P,nx:-uy/n,ny:ux/n}}}});
+  if(!best||bd>500||L.some(o=>o.typ==='lv'&&mD(o.P,best.P)<300))return;const k=70;L.push({P:best.P,typ:'lv',c:[[best.P[0]-best.nx*k/75800,best.P[1]-best.ny*k/111200],[best.P[0]+best.nx*k/75800,best.P[1]+best.ny*k/111200]]})});
+ L.forEach(b=>{const z=b.typ==='road'?nearZ(b.P,'miv',/rücke/i,700):b.typ==='lv'?nearZ(b.P,'rad',/rücke/i,400):null;b.name=b.typ==='rail'?'Eisenbahnbrücke Schaan, Buchs':z?z.name.replace(' - ',' '):'Rheinbrücke';b.kind=BRT[b.typ];
+  b.val=z&&z.dtv?`${n1000(z.dtv)} ${b.typ==='lv'?'Velos':'Motorfahrzeuge'} pro Tag\nJahresmittel ${z.jahr}, Zählstelle ${z.name}`:b.typ==='rail'?'Bahnlinie Feldkirch, Buchs SG':'Keine Zählstelle an dieser Brücke';b.tag=z&&z.dtv?`gezählt, ${z.jahr}`:'Lage aus swisstopo'});
+ return L}).catch(()=>[]);
+const brInfo=b=>showInfo(b.kind,b.name,b.val,b.tag);
+const zsInfo=z=>showInfo(z.typ==='miv'?'Zählstelle Motorfahrzeuge':'Zählstelle Velo',z.name,z.dtv?`${n1000(z.dtv)} pro Tag im Jahresmittel\n${n1000(z.dwv)} an Werktagen\nRichtungen: ${z.r1}, ${z.r2}`:'Keine Werte im Datensatz',z.dtv?`gezählt, ${z.jahr}`+(z.monate<12?`, ${z.monate} Monate`:''):'Zählstelle');
 const spawn=net=>{const i=net.pick(),s=net.segs[i];return{net,i,dir:Math.random()<.5?1:-1,pos:Math.random()*s.L,v:s.v*(.75+Math.random()*.5),lo:s.c[0][0],la:s.c[0][1]}};
 const advance=(a,dt)=>{let s=a.net.segs[a.i];a.pos+=a.dir*a.v*dt;
  for(let g=0;(a.pos>s.L||a.pos<0)&&g<5;g++){const atEnd=a.pos>s.L,over=atEnd?a.pos-s.L:-a.pos,p=atEnd?s.c[s.c.length-1]:s.c[0],cand=a.net.near(p,a.i);
@@ -319,13 +342,26 @@ const mkIcon=(type,dc=0)=>{const g=GLYPH[type==='night'?'bus':type],cell=3,pad=3
  const rr=(a,b,ww,hh,r)=>{x.beginPath();if(x.roundRect)x.roundRect(a,b,ww,hh,r);else x.rect(a,b,ww,hh)};
  x.fillStyle=dc?LATE[dc]:'#1e2029';rr(0,0,w,h,3.5);x.fill();x.fillStyle=ICOL[type];if(dc)rr(2,2,w-4,h-4,2);else rr(1,1,w-2,h-2,2.5);x.fill();x.fillStyle=(type==='bike'||type==='train')?'#ffffff':'#1e2029';
  g.forEach((row,yy)=>[...row].forEach((v,xx)=>{if(v==='#')x.fillRect(pad+xx*cell,pad+yy*cell,cell,cell)}));return c};
-const ICONS=Object.fromEntries(['bus','night','train','car','bike'].map(k=>[k,mkIcon(k)]));['bus','night','train'].forEach(k=>[1,2].forEach(dc=>{ICONS[k+dc]=mkIcon(k,dc)}));
-const VK=[['bus','bus',.34,250],['night','night',.34,40],['rail','train',.46,60]];
+/* Pixelschrift 3x5 für die Liniennummern */
+const PF={'0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111','4':'101101111001001','5':'111100111001111','6':'111100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001111',A:'111101111101101',B:'110101110101110',C:'111100100100111',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'111100101101111',H:'101101111101101',I:'111010010010111',J:'001001001101111',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'111101101101111',P:'111101111100100',Q:'111101101111001',R:'111101110101101',S:'111100111001111',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111'};
+const BCOL={bus:['#d3f26a','#1e2029','#1e2029'],night:['#1e2029','#d3f26a','#d3f26a'],rail:['#ff5a2c','#ffffff','#1e2029']};
+/* Plakette mit Liniennummer und Zeiger nach unten. Rahmen gelb oder rot bei Verspätung */
+const mkBadge=(text,kind,dc=0)=>{const t=String(text).toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4)||'B',[bg,fg,ol]=BCOL[kind]||BCOL.bus,u=2,b=dc?2:1,pw=t.length*3*u+(t.length-1)*u,w=pw+8+2*b,h=5*u+6+2*b,ph=4,S=2,c=document.createElement('canvas');c.width=w*S;c.height=(h+ph)*S;const x=c.getContext('2d');x.scale(S,S);
+ const box=(a,o,ww,hh,col)=>{x.fillStyle=col;x.fillRect(a+1,o,ww-2,hh);x.fillRect(a,o+1,ww,hh-2)};
+ const edge=dc?LATE[dc]:ol;box(0,0,w,h,edge);box(b,b,w-2*b,h-2*b,bg);
+ const mx=Math.floor(w/2);x.fillStyle=edge;x.fillRect(mx-3,h,6,2);x.fillRect(mx-1,h+2,2,2);x.fillStyle=bg;x.fillRect(mx-2,h-b,4,b+1);
+ x.fillStyle=fg;[...t].forEach((ch,k)=>{const g=PF[ch]||PF['0'];for(let q=0;q<15;q++)if(g[q]==='1')x.fillRect(b+4+k*4*u+(q%3)*u,b+3+Math.floor(q/3)*u,u,u)});return c};
+const BADGE=new Map(),badge=(line,kind,dc)=>{const k=kind+'-'+line+'-'+dc;let c=BADGE.get(k);if(!c){c=mkBadge(line,kind,dc);BADGE.set(k,c)}return c};
+const mkDot=(col,r=5)=>{const S=2,n=(r+2)*2,c=document.createElement('canvas');c.width=c.height=n*S;const x=c.getContext('2d');x.scale(S,S);x.beginPath();x.arc(n/2,n/2,r+1,0,7);x.fillStyle='#1e2029';x.fill();x.beginPath();x.arc(n/2,n/2,r-.2,0,7);x.fillStyle=col;x.fill();return c};
+/* Zählstelle: dunkle Kachel mit drei Balken. Brücke: Bogen */
+const mkTile=(rows,bg,fg)=>{const u=2,pad=3,w=rows[0].length*u+pad*2,h=rows.length*u+pad*2,S=2,c=document.createElement('canvas');c.width=w*S;c.height=h*S;const x=c.getContext('2d');x.scale(S,S);x.fillStyle='#ffffff';x.fillRect(1,0,w-2,h);x.fillRect(0,1,w,h-2);x.fillStyle=bg;x.fillRect(2,1,w-4,h-2);x.fillRect(1,2,w-2,h-4);x.fillStyle=fg;rows.forEach((r,yy)=>[...r].forEach((v,xx)=>{if(v==='#')x.fillRect(pad+xx*u,pad+yy*u,u,u)}));return c};
+const BARS=['.....##','.....##','..##.##','..##.##','#.##.##','#.##.##','#######'],ARCH=['#########','#########','##.###.##','#...#...#','#...#...#'];
+const ICONS={bike:mkTile(GLYPH.bike,'#22a35a','#ffffff'),car:mkDot('#ffd21f'),zsm:mkTile(BARS,'#1e2029','#ffd21f'),zsr:mkTile(BARS,'#1e2029','#4fd08a'),br:mkTile(ARCH,'#3530c0','#ffffff')};
 
 /* ---------- UI ---------- */
 const info=document.getElementById('info');
 const showInfo=(kind,name,val,ex)=>{info.classList.remove('idle');info.replaceChildren();const a=document.createElement('small');a.textContent=kind;const b=document.createElement('b');b.textContent=name;const c=document.createElement('div');c.className='v';c.textContent=val;const d=document.createElement('span');d.className='tag';d.textContent=typeof ex==='string'?ex:(ex?'Beispielwert':'live, Beispiel');info.append(a,b,c,d)};
-const layerState={oev:true,auto:true,velo:true,pend:true,lab:true};
+const layerState={oev:true,auto:true,velo:true,pend:true,zs:true,br:true,lab:true};
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mode='voxel',curView='all';
 const V={};
@@ -346,10 +382,10 @@ V.voxel=(()=>{
  const skyDay=new THREE.Color('#3530c0'),skyNight=new THREE.Color('#0b0a26'),cloudDay=new THREE.Color('#ffffff'),cloudNight=new THREE.Color('#5d5aa0');
  const applyNight=()=>{const d=SUN.d;scene.background.copy(skyNight).lerp(skyDay,d);scene.fog.color.copy(scene.background);ground.material.color.set(mixC('#0a0920','#2c28a8',d));amb.intensity=.14+.41*d;sun.intensity=.06+.74*d;stars.material.opacity=(1-d)*.9;clouds.forEach(c=>c.material.color.copy(cloudNight).lerp(cloudDay,d))};
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:'#2c28a8'}));ground.rotation.x=-Math.PI/2;ground.position.y=-.01;scene.add(ground);
- const groups={oev:new THREE.Group(),auto:new THREE.Group(),velo:new THREE.Group(),pend:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
+ const groups={oev:new THREE.Group(),auto:new THREE.Group(),velo:new THREE.Group(),pend:new THREE.Group(),zs:new THREE.Group(),br:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
  const cols=Math.round((LON1-LON0)*KX/CELL),rows=Math.round((LAT1-LAT0)*KZ/CELL),x0=X(LON0),z0=Z(LAT1),H=new Float32Array(cols*rows);
  const top=(x,z)=>{const c=Math.floor((x-x0)/CELL),r=Math.floor((z-z0)/CELL);return(c<0||r<0||c>=cols||r>=rows)?0:H[r*cols+c]};
- const pick=[],movers=[],arcs=[],vm={};let labs=[],carMesh=null,bikeMesh=null,stopMesh=null,curV={},putAgents=null,built=false;
+ const pick=[],movers=[],arcs=[],vpool=[],vmat=new Map();let labs=[],carMesh=null,bikeMesh=null,stopMesh=null,curV={},zsMesh=[],putAgents=null,built=false;
  const lam=c=>new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.35});
  /* Höhe aus Terrain Tiles (Terrarium), Zoom 11 */
  const loadDEM=async()=>{const z=11,n=2**z,tx=lo=>(lo+180)/360*n,ty=la=>{const r=la*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n};
@@ -374,14 +410,19 @@ V.voxel=(()=>{
   const P3=pts=>pts.map(([lo,la])=>[X(lo),Z(la)]);
   const sample=P=>{const out=[];for(let i=1;i<P.length;i++){const[a,b]=P[i-1],[c,d]=P[i],k=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/.08));for(let j=0;j<k;j++){const x=a+(c-a)*j/k,z=b+(d-b)*j/k;out.push(new THREE.Vector3(x,top(x,z)+.04,z))}}const[l1,l2]=P[P.length-1];out.push(new THREE.Vector3(l1,top(l1,l2)+.04,l2));return out};
   const mkBill=(type,size,cap)=>{const cv=ICONS[type],t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;const hgt=size*cv.height/cv.width,m=new THREE.InstancedMesh(new THREE.PlaneGeometry(size,hgt),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3,depthWrite:false,fog:false}),cap);m.frustumCulled=false;m.count=0;m.renderOrder=5;m.userData.h=hgt;return m};
-  VK.forEach(([k,ic,sz,cap])=>[0,1,2].forEach(dc=>{const o=mkBill(ic+(dc||''),sz,cap);vm[k+dc]=o;groups.oev.add(o);pick.push(o);o.userData.inst=k+dc}));
+  const matOf=v=>{const k=v.kind+'-'+v.line+'-'+v.dc;let m=vmat.get(k);if(!m){const cv=badge(v.line,v.kind,v.dc),t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;m=new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false});m.userData={a:cv.width/cv.height};vmat.set(k,m)}return m};
+  const putVeh=vs=>{const n=Math.min(vs.length,400);while(vpool.length<n){const sp=new THREE.Sprite();sp.center.set(.5,0);sp.renderOrder=6;groups.oev.add(sp);pick.push(sp);vpool.push(sp)}
+   vpool.forEach((sp,i)=>{if(i>=n){sp.visible=false;return}const v=vs[i],m=matOf(v),x=X(v.lo),z=Z(v.la),hh=v.kind==='rail'?.3:.26;sp.material=m;sp.scale.set(hh*m.userData.a,hh,1);sp.position.set(x,top(x,z)+.03,z);sp.visible=true;sp.userData.v=v})};
   const lineGrp=new THREE.Group();groups.oev.add(lineGrp);
   const drawLines=()=>{lineGrp.children.slice().forEach(o=>{o.geometry.dispose();lineGrp.remove(o)});OEV.pats.forEach(p=>{const pts=sample(P3(OEV.patCoords(p)));const l=p.kind==='rail'?new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:'#ff5a2c',dashSize:.15,gapSize:.1})):new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:'#9cc21e',transparent:true,opacity:.75}));if(p.kind==='rail')l.computeLineDistances();lineGrp.add(l)})};
   OEV.onGeom(drawLines);
   OEV.onReady(()=>{if(!OEV.geomReady)drawLines();
    stopMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(.07,.12,.07),new THREE.MeshBasicMaterial({color:'#ffffff'}),OEV.stops.length);const mm=new THREE.Matrix4();OEV.stops.forEach((st,i)=>{const x=X(st[1]),z=Z(st[2]);mm.makeTranslation(x,top(x,z)+.06,z);stopMesh.setMatrixAt(i,mm)});stopMesh.userData={inst:'stop'};groups.oev.add(stopMesh);pick.push(stopMesh)});
-  ZS.forEach(([nm,lo,la,val])=>{const x=X(lo),z=Z(la),h=val/20000*1.6,b=new THREE.Mesh(new THREE.BoxGeometry(.26,h,.26),lam('#ffd21f'));b.position.set(x,top(x,z)+h/2,z);b.userData={kind:'Zählstelle Auto',name:nm,val:val.toLocaleString('de-CH')+' Fz. pro Tag',ex:true};groups.auto.add(b);pick.push(b)});
-  carMesh=mkBill('car',.17,3000);bikeMesh=mkBill('bike',.15,400);groups.auto.add(carMesh);groups.velo.add(bikeMesh);
+  ZSD.then(L=>{[['zsm','miv'],['zsr','rad']].forEach(([ic,typ])=>{const a=L.filter(z=>z.typ===typ),o=mkBill(ic,.2,a.length||1);o.userData.inst=ic;curV[ic]=a;groups.zs.add(o);pick.push(o);zsMesh.push([o,a])})});
+  BRIDGES.then(L=>L.forEach(b=>{const A=b.c[0],B=b.c[b.c.length-1],ax=X(A[0]),az=Z(A[1]),bx=X(B[0]),bz=Z(B[1]),len=Math.hypot(bx-ax,bz-az),y=Math.max(top(ax,az),top(bx,bz))+.07,col=b.typ==='rail'?'#ff5a2c':b.typ==='lv'?'#4fd08a':'#ffffff';
+   const m=new THREE.Mesh(new THREE.BoxGeometry(len,.05,b.typ==='road'?.11:.07),new THREE.MeshBasicMaterial({color:col}));m.position.set((ax+bx)/2,y,(az+bz)/2);m.rotation.y=-Math.atan2(bz-az,bx-ax);m.userData={br:b};groups.br.add(m);pick.push(m);
+   [[ax,az],[bx,bz]].forEach(([px,pz])=>{const f=new THREE.Mesh(new THREE.BoxGeometry(.06,y,.06),new THREE.MeshBasicMaterial({color:'#1e2029'}));f.position.set(px,y/2,pz);groups.br.add(f)})}));
+  carMesh=mkBill('car',.075,3000);bikeMesh=mkBill('bike',.15,400);groups.auto.add(carMesh);groups.velo.add(bikeMesh);
   const m5=new THREE.Matrix4(),v5=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);putAgents=(mesh,arr,cap)=>{const k=Math.min(arr.length,cap),dy=mesh.userData.h/2+.02;for(let i=0;i<k;i++){const a=arr[i],x=X(a.lo),z=Z(a.la);m5.compose(v5.set(x,top(x,z)+dy,z),cam.quaternion,one);mesh.setMatrixAt(i,m5)}mesh.count=k;mesh.instanceMatrix.needsUpdate=true};
   FLOWS.forEach(F=>{const pts=sample(P3(F.p)).map(v=>{v.y+=.06;return v});const cv=new THREE.CatmullRomCurve3(pts,false,'centripetal');const m=new THREE.Mesh(new THREE.TubeGeometry(cv,pts.length*2,.025+F.w/6400*.09,6),new THREE.MeshBasicMaterial({color:'#b7a4f2',transparent:true,opacity:.85}));m.userData={kind:'Pendlerstrom, Beispielverteilung',name:F.n,val:'ca. '+F.w.toLocaleString('de-CH')+' Personen',ex:true};groups.pend.add(m);pick.push(m);const nd=Math.max(3,Math.round(F.w/1000));for(let k=0;k<nd;k++){const p=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.12),new THREE.MeshBasicMaterial({color:'#ffffff'}));groups.pend.add(p);arcs.push({o:p,cv,ph:k/nd})}});
   labs=PLACES.map(([t,lo,la,x])=>{const e=document.createElement('div');e.className='lab'+(x?' x':'');e.textContent=t;labBox.appendChild(e);const px=X(lo),pz=Z(la);return{e,v:new THREE.Vector3(px,top(px,pz)+.1,pz)}});
@@ -398,7 +439,7 @@ V.voxel=(()=>{
  renderer.domElement.addEventListener('pointerdown',()=>{fly=null});
  const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
  renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
- renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const R=renderer.domElement.getBoundingClientRect();mv.set((e.clientX-R.left)/R.width*2-1,-(e.clientY-R.top)/R.height*2+1);ray.setFromCamera(mv,cam);const hit=ray.intersectObjects(pick.filter(o=>o.parent.visible))[0];if(hit){const u=hit.object.userData;if(u.inst==='stop')stopInfo(hit.instanceId);else if(u.inst){const v=curV[u.inst][hit.instanceId];if(v)vehInfo(v)}else showInfo(u.kind,u.name,u.val,u.ex)}});
+ renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const R=renderer.domElement.getBoundingClientRect();mv.set((e.clientX-R.left)/R.width*2-1,-(e.clientY-R.top)/R.height*2+1);ray.setFromCamera(mv,cam);const hit=ray.intersectObjects(pick.filter(o=>o.visible&&o.parent.visible))[0];if(hit){const u=hit.object.userData;if(u.inst==='stop')stopInfo(hit.instanceId);else if(u.v)vehInfo(u.v);else if(u.br)brInfo(u.br);else if(u.inst){const v=curV[u.inst][hit.instanceId];if(v)zsInfo(v)}else showInfo(u.kind,u.name,u.val,u.ex)}});
  const size=()=>{const w=innerWidth,h=innerHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.fov=w<640?55:42;cam.updateProjectionMatrix()};
  addEventListener('resize',size);size();
  const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2,tmp=new THREE.Vector3();
@@ -406,7 +447,8 @@ V.voxel=(()=>{
   if(fly){const t=Math.min(1,(now-fly.t0)/1200),e=ease(t);ctr.target.lerpVectors(fly.a,fly.b,e);cam.position.lerpVectors(fly.c,fly.d,e);if(t>=1)fly=null}
   const s=now/1000;
   if(built){
-   if(groups.oev.visible){const vs=oevNow();VK.forEach(([k,,,cap])=>[0,1,2].forEach(dc=>{const a=vs.filter(v=>v.kind===k&&v.dc===dc);curV[k+dc]=a;putAgents(vm[k+dc],a,cap)}))}
+   if(groups.oev.visible)putVeh(oevNow());
+   if(groups.zs.visible)zsMesh.forEach(([o,a])=>putAgents(o,a,a.length));
    if(groups.auto.visible)putAgents(carMesh,SIM.cars,3000);if(groups.velo.visible)putAgents(bikeMesh,SIM.bikes,400);
    arcs.forEach(a=>a.o.position.copy(a.cv.getPointAt((s/14+a.ph)%1)))}
   if(!loop.n||now-loop.n>500){loop.n=now;SUN.calc();applyNight()}
@@ -441,7 +483,7 @@ const initKarte=async()=>{
  map.addSource('lines',{type:'geojson',data:fc([])});map.addSource('rail',{type:'geojson',data:fc([])});map.addSource('stops',{type:'geojson',data:fc([])});
  map.addSource('cars',{type:'geojson',data:fc([])});map.addSource('bikes',{type:'geojson',data:fc([])});
  map.addSource('pend',{type:'geojson',data:fc(FLOWS.map(F=>line(F.p,{kind:'Pendlerstrom, Beispielverteilung',name:F.n,val:'ca. '+F.w.toLocaleString('de-CH')+' Personen',ex:1,w:F.w})))});
- map.addSource('zs',{type:'geojson',data:fc(ZS.map(([nm,lo,la,v])=>({type:'Feature',properties:{kind:'Zählstelle Auto',name:nm,val:v.toLocaleString('de-CH')+' Fz. pro Tag',ex:1,h:v/20000*900},geometry:{type:'Polygon',coordinates:[[[lo-.0008,la-.00055],[lo+.0008,la-.00055],[lo+.0008,la+.00055],[lo-.0008,la+.00055],[lo-.0008,la-.00055]]]}})))});
+ map.addSource('zs',{type:'geojson',data:fc([])});map.addSource('br',{type:'geojson',data:fc([])});map.addSource('brp',{type:'geojson',data:fc([])});
  map.addSource('veh',{type:'geojson',data:fc([])});
  map.addSource('pdots',{type:'geojson',data:fc([])});
  map.addSource('night',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[8,46],[11,46],[11,48],[8,48],[8,46]]]}}});
@@ -450,18 +492,24 @@ const initKarte=async()=>{
  map.addLayer({id:'pend-lines',type:'line',source:'pend',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#9d86ee','line-width':['interpolate',['linear'],['get','w'],1500,3,6500,12],'line-opacity':.8}});
  map.addLayer({id:'bus-lines',type:'line',source:'lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#8fb51a','line-width':['interpolate',['linear'],['zoom'],10,1.4,14,3.2],'line-opacity':.85}});
  map.addLayer({id:'rail',type:'line',source:'rail',paint:{'line-color':'#ff5a2c','line-width':2.5,'line-dasharray':[2,1.5]}});
- map.addLayer({id:'zs',type:'fill-extrusion',source:'zs',paint:{'fill-extrusion-color':'#ffd21f','fill-extrusion-height':['get','h'],'fill-extrusion-opacity':.95}});
+ map.addLayer({id:'br-case',type:'line',source:'br',layout:{'line-cap':'butt'},paint:{'line-color':'#1e2029','line-width':['interpolate',['linear'],['zoom'],10,4,14,11]}});
+ map.addLayer({id:'br',type:'line',source:'br',layout:{'line-cap':'butt'},paint:{'line-color':['match',['get','typ'],'rail','#ff5a2c','lv','#4fd08a','#ffffff'],'line-width':['interpolate',['linear'],['zoom'],10,2,14,7]}});
  Object.entries(ICONS).forEach(([k,c])=>{if(!map.hasImage('i-'+k))map.addImage('i-'+k,c.getContext('2d').getImageData(0,0,c.width,c.height),{pixelRatio:2})});
  const SYM={'icon-allow-overlap':true,'icon-ignore-placement':true};
  map.addLayer({id:'cars-glow',type:'circle',source:'cars',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,3,14,9],'circle-color':'#ffd21f','circle-blur':1,'circle-opacity':0}});
- map.addLayer({id:'cars',type:'symbol',source:'cars',layout:{...SYM,'icon-image':'i-car','icon-size':['interpolate',['linear'],['zoom'],10,.22,12,.38,14,.8]}});
- map.addLayer({id:'bikes',type:'symbol',source:'bikes',layout:{...SYM,'icon-image':'i-bike','icon-size':['interpolate',['linear'],['zoom'],10,.4,14,.95]}});
+ map.addLayer({id:'cars',type:'circle',source:'cars',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,1.2,12,2,14,3.4,16,6],'circle-color':'#ffd21f','circle-stroke-color':'#1e2029','circle-stroke-width':['interpolate',['linear'],['zoom'],10,.3,14,1]}});
+ map.addLayer({id:'bikes',type:'symbol',source:'bikes',layout:{...SYM,'icon-image':'i-bike','icon-size':['interpolate',['linear'],['zoom'],10,.5,14,1.05]}});
  map.addLayer({id:'stops',type:'circle',source:'stops',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,1.5,14,4.5],'circle-color':'#ffffff','circle-stroke-color':'#8fb51a','circle-stroke-width':1.5,'circle-pitch-alignment':'map'}});
  map.addLayer({id:'pdots',type:'circle',source:'pdots',paint:{'circle-radius':3.5,'circle-color':'#ffffff','circle-stroke-color':'#3530c0','circle-stroke-width':1.5}});
  map.addLayer({id:'veh-glow',type:'circle',source:'veh',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,8,14,20],'circle-color':['match',['get','type'],'rail','#ff5a2c','#d3f26a'],'circle-blur':1,'circle-opacity':0}});
- map.addLayer({id:'veh',type:'symbol',source:'veh',layout:{...SYM,'icon-image':['concat','i-',['match',['get','type'],'rail','train','night','night','bus'],['match',['get','dc'],1,'1',2,'2','']],'icon-size':['interpolate',['linear'],['zoom'],10,.75,14,1.35]}});
- const G={oev:['bus-lines','rail','stops','veh-glow'],auto:['zs','cars','cars-glow'],velo:['bikes'],pend:['pend-lines','pdots']};
- const symbolIds=map.getStyle().layers.filter(l=>l.type==='symbol').map(l=>l.id);
+ map.addLayer({id:'zs',type:'symbol',source:'zs',layout:{...SYM,'icon-image':['match',['get','typ'],'rad','i-zsr','i-zsm'],'icon-size':['interpolate',['linear'],['zoom'],10,.6,14,1.15]}});
+ map.addLayer({id:'br-ic',type:'symbol',source:'brp',layout:{...SYM,'icon-image':'i-br','icon-size':['interpolate',['linear'],['zoom'],10,.6,14,1.1],'icon-offset':[0,-14]}});
+ map.addLayer({id:'veh',type:'symbol',source:'veh',layout:{...SYM,'icon-anchor':'bottom','icon-image':['concat','v-',['get','type'],'-',['get','line'],'-',['to-string',['get','dc']]],'icon-size':['interpolate',['linear'],['zoom'],10,.8,14,1.3]}});
+ OEV.onReady(()=>{const seen=new Set();OEV.pats.forEach(p=>{const k=p.kind+'-'+p.line;if(seen.has(k))return;seen.add(k);[0,1,2].forEach(dc=>{const c=badge(p.line,p.kind,dc),id='v-'+k+'-'+dc;if(!map.hasImage(id))map.addImage(id,c.getContext('2d').getImageData(0,0,c.width,c.height),{pixelRatio:2})})})});
+ ZSD.then(L=>map.getSource('zs').setData(fc(L.map(z=>pt([z.lo,z.la],{typ:z.typ,name:z.name,dtv:z.dtv||0,dwv:z.dwv||0,jahr:z.jahr||0,monate:z.monate||0,r1:z.r1,r2:z.r2})))));
+ BRIDGES.then(L=>{map.getSource('br').setData(fc(L.map(b=>line(b.c,{typ:b.typ,name:b.name,kind:b.kind,val:b.val,tag:b.tag}))));map.getSource('brp').setData(fc(L.map(b=>pt(b.P,{typ:b.typ,name:b.name,kind:b.kind,val:b.val,tag:b.tag}))))});
+ const G={oev:['bus-lines','rail','stops','veh-glow'],auto:['cars','cars-glow'],velo:['bikes'],pend:['pend-lines','pdots'],zs:['zs'],br:['br-case','br','br-ic']};
+ const symbolIds=map.getStyle().layers.filter(l=>l.type==='symbol'&&!['veh','bikes','zs','br-ic'].includes(l.id)).map(l=>l.id);
  const setVis=(ids,v)=>ids.forEach(id=>map.getLayer(id)&&map.setLayoutProperty(id,'visibility',v?'visible':'none'));
  const vehFilter=()=>{const t=[];if(layerState.oev)t.push('bus','night','rail');map.setFilter('veh',['in',['get','type'],['literal',t]])};
  const layer=(k,v)=>{if(k==='lab')setVis(symbolIds,v);else{setVis(G[k],v);vehFilter()}};
@@ -470,8 +518,8 @@ const initKarte=async()=>{
  OEV.onGeom(setLines);
  try{map.setSky({'sky-color':'#3530c0','horizon-color':'#9a97ee','fog-color':'#ece9df','sky-horizon-blend':.5,'horizon-fog-blend':.6,'fog-ground-blend':.9})}catch(e){}
  OEV.onReady(()=>{setLines();map.getSource('stops').setData(fc(OEV.stops.map((st,i)=>pt([st[1],st[2]],{i}))))});
- map.on('click',e=>{const f=map.queryRenderedFeatures(e.point,{layers:['veh','stops','zs','pend-lines'].filter(id=>map.getLayoutProperty(id,'visibility')!=='none')})[0];if(!f)return;const p=f.properties;if(f.layer.id==='veh')vehInfo(p);else if(f.layer.id==='stops')stopInfo(p.i);else showInfo(p.kind,p.name,p.val,p.ex)});
- ['veh','stops','pend-lines','zs'].forEach(id=>{map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='')});
+ map.on('click',e=>{const f=map.queryRenderedFeatures(e.point,{layers:['veh','zs','br-ic','stops','br','pend-lines'].filter(id=>map.getLayoutProperty(id,'visibility')!=='none')})[0];if(!f)return;const p=f.properties,id=f.layer.id;if(id==='veh')vehInfo(p);else if(id==='stops')stopInfo(p.i);else if(id==='zs')zsInfo(p);else if(id==='br'||id==='br-ic')brInfo(p);else showInfo(p.kind,p.name,p.val,p.ex)});
+ ['veh','stops','pend-lines','zs','br','br-ic'].forEach(id=>{map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='')});
  let on=true,last=0;
  const cfx=document.getElementById('cloudfx'),cx2=cfx.getContext('2d');cx2.imageSmoothingEnabled=false;
  const drawClouds=s=>{const a=Math.max(0,Math.min(1,(map.getPitch()-35)/25));cfx.style.opacity=a;if(!a)return;cx2.clearRect(0,0,320,120);CLOUDS.forEach((c,i)=>{const sp=6+(i%4)*2,x=((i*61+s*sp)%420)-60,y=8+((i*29)%50);cx2.drawImage(c,Math.round(x),y,c.width*2,c.height*2)})};
