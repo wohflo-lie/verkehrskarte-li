@@ -27,7 +27,7 @@ body{background:var(--ultra);color:var(--ink);font:16px/1.45 Figtree,system-ui,s
 .lab{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:700;background:var(--paper);color:var(--ink);padding:2px 8px;border-radius:10px;will-change:transform}
 .lab.x{background:none;color:#fff;font-weight:500;font-style:italic}
 .pan{position:fixed;background:var(--paper);border-radius:22px;padding:14px 16px;box-shadow:0 1px 3px #0003;z-index:3}
-.layers{left:max(16px,env(safe-area-inset-left,0px));top:calc(16px + env(safe-area-inset-top,0px));width:260px}
+.layers{left:max(16px,env(safe-area-inset-left,0px));top:calc(16px + env(safe-area-inset-top,0px));width:260px;max-height:calc(100dvh - 32px);overflow-y:auto}
 h1{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0}
 .sub{font-size:13px;color:var(--mute);margin:4px 0 10px}
 .mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--ink);border-radius:30px;padding:4px;margin-bottom:8px}
@@ -73,6 +73,7 @@ body.karte .hint b{color:var(--ink)}
 #map .msg{color:var(--ink)}
 .maplibregl-ctrl-attrib{font:12px Figtree,sans-serif}
 body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset-bottom,0px))}
+@media(max-height:880px){.hint{display:none}}
 @media(max-width:900px){.hint{display:none}body.karte .maplibregl-ctrl-bottom-right{bottom:auto;top:calc(70px + env(safe-area-inset-top,0px))}}
 @media(max-width:640px){
  .layers{right:72px;width:auto;padding:10px 12px}
@@ -385,7 +386,7 @@ V.voxel=(()=>{
  const groups={oev:new THREE.Group(),auto:new THREE.Group(),velo:new THREE.Group(),pend:new THREE.Group(),zs:new THREE.Group(),br:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
  const cols=Math.round((LON1-LON0)*KX/CELL),rows=Math.round((LAT1-LAT0)*KZ/CELL),x0=X(LON0),z0=Z(LAT1),H=new Float32Array(cols*rows);
  const top=(x,z)=>{const c=Math.floor((x-x0)/CELL),r=Math.floor((z-z0)/CELL);return(c<0||r<0||c>=cols||r>=rows)?0:H[r*cols+c]};
- const pick=[],movers=[],arcs=[],vpool=[],vmat=new Map();let labs=[],carMesh=null,bikeMesh=null,stopMesh=null,curV={},zsMesh=[],putAgents=null,built=false;
+ const pick=[],movers=[],arcs=[],vpool=[],vmat=new Map();let labs=[],carMesh=null,bikeMesh=null,stopMesh=null,curV={},zsMesh=[],putVeh=null,putAgents=null,built=false;
  const lam=c=>new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.35});
  /* Höhe aus Terrain Tiles (Terrarium), Zoom 11 */
  const loadDEM=async()=>{const z=11,n=2**z,tx=lo=>(lo+180)/360*n,ty=la=>{const r=la*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n};
@@ -411,7 +412,7 @@ V.voxel=(()=>{
   const sample=P=>{const out=[];for(let i=1;i<P.length;i++){const[a,b]=P[i-1],[c,d]=P[i],k=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/.08));for(let j=0;j<k;j++){const x=a+(c-a)*j/k,z=b+(d-b)*j/k;out.push(new THREE.Vector3(x,top(x,z)+.04,z))}}const[l1,l2]=P[P.length-1];out.push(new THREE.Vector3(l1,top(l1,l2)+.04,l2));return out};
   const mkBill=(type,size,cap)=>{const cv=ICONS[type],t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;const hgt=size*cv.height/cv.width,m=new THREE.InstancedMesh(new THREE.PlaneGeometry(size,hgt),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3,depthWrite:false,fog:false}),cap);m.frustumCulled=false;m.count=0;m.renderOrder=5;m.userData.h=hgt;return m};
   const matOf=v=>{const k=v.kind+'-'+v.line+'-'+v.dc;let m=vmat.get(k);if(!m){const cv=badge(v.line,v.kind,v.dc),t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;m=new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false});m.userData={a:cv.width/cv.height};vmat.set(k,m)}return m};
-  const putVeh=vs=>{const n=Math.min(vs.length,400);while(vpool.length<n){const sp=new THREE.Sprite();sp.center.set(.5,0);sp.renderOrder=6;groups.oev.add(sp);pick.push(sp);vpool.push(sp)}
+  putVeh=vs=>{const n=Math.min(vs.length,400);while(vpool.length<n){const sp=new THREE.Sprite();sp.center.set(.5,0);sp.renderOrder=6;groups.oev.add(sp);pick.push(sp);vpool.push(sp)}
    vpool.forEach((sp,i)=>{if(i>=n){sp.visible=false;return}const v=vs[i],m=matOf(v),x=X(v.lo),z=Z(v.la),hh=v.kind==='rail'?.3:.26;sp.material=m;sp.scale.set(hh*m.userData.a,hh,1);sp.position.set(x,top(x,z)+.03,z);sp.visible=true;sp.userData.v=v})};
   const lineGrp=new THREE.Group();groups.oev.add(lineGrp);
   const drawLines=()=>{lineGrp.children.slice().forEach(o=>{o.geometry.dispose();lineGrp.remove(o)});OEV.pats.forEach(p=>{const pts=sample(P3(OEV.patCoords(p)));const l=p.kind==='rail'?new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:'#ff5a2c',dashSize:.15,gapSize:.1})):new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:'#9cc21e',transparent:true,opacity:.75}));if(p.kind==='rail')l.computeLineDistances();lineGrp.add(l)})};
@@ -471,7 +472,7 @@ const initKarte=async()=>{
  const VIEWS={all:{center:[9.545,47.155],zoom:small?9.9:10.6,pitch:55,bearing:-20},ober:{center:[9.528,47.118],zoom:small?11.6:12.3,pitch:62,bearing:-25},unter:{center:[9.533,47.21],zoom:small?11.6:12.3,pitch:62,bearing:-25},vaduz:{center:[9.518,47.1415],zoom:small?14.7:15.2,pitch:58,bearing:15},top:{center:[9.545,47.155],zoom:small?9.9:10.6,pitch:0,bearing:0}};
  const map=new maplibregl.Map({container:host,style,...VIEWS[curView],maxPitch:80,attributionControl:false,maxBounds:[[9.2,46.85],[9.9,47.45]]});
  map.once('idle',()=>{const l=document.getElementById('mapload');if(l)l.remove();const a=document.querySelector('.maplibregl-ctrl-attrib');if(a)a.classList.remove('maplibregl-compact-show')});
- map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:['© swisstopo','Höhe: Mapzen, AWS','ÖV: opentransportdata.swiss','Autos, Velos: Simulation','Pendler, Zählstellen: Beispiel']}),'bottom-right');
+ map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:['© swisstopo','Höhe: Mapzen, AWS','ÖV: opentransportdata.swiss','Autos, Velos: Simulation','Zählstellen: ATG Liechtenstein | Pendler: Beispiel']}),'bottom-right');
  await new Promise(r=>map.on('load',r));
  map.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});
  map.setTerrain({source:'dem',exaggeration:1.3});
