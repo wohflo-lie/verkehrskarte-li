@@ -27,11 +27,16 @@ body.test .tbar{display:block}body.test::after{content:"";position:fixed;inset:0
 .brow button span{font:500 12px "DM Mono",monospace;padding:2px 8px;border-radius:20px;background:#dedcff;flex:none}.brow button[aria-pressed=true] span{background:#e5252a;color:#fff}
 .brow div{font:12px/1.45 "DM Mono",monospace;margin-top:3px;white-space:pre-line}.brow .up{color:#b3261e}.tsum{font:12.5px/1.45 "DM Mono",monospace;border-top:1px solid #dcd8cc;padding-top:8px;white-space:pre-line}
 .tbtn{border:1.5px solid var(--ink);background:none;border-radius:20px;font:600 13px Figtree,sans-serif;padding:5px 12px;cursor:pointer;margin:8px 0 2px;color:var(--ink)}
-.tour{left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(440px,calc(100vw - 32px));z-index:5}.tour[hidden]{display:none}
+.tour{right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 32px));z-index:5;touch-action:none}.tour .grip{display:flex;justify-content:space-between;align-items:center;cursor:grab;margin:-6px -6px 4px;padding:6px;border-radius:12px;user-select:none}.tour .grip:active{cursor:grabbing}.tour .grip i{font:500 11px "DM Mono",monospace;font-style:normal;color:var(--mute)}.tour[hidden]{display:none}
 .tour small{font:500 12px "DM Mono",monospace;color:var(--mute)}.tour b{display:block;font-size:18px;margin:2px 0 6px}.tour p{margin:0 0 10px;font-size:14.5px;line-height:1.45;white-space:pre-line}
 .tour .tnav{display:flex;gap:6px;align-items:center}.tour .tnav button{border:1.5px solid var(--ink);background:none;border-radius:20px;font:600 14px Figtree,sans-serif;padding:7px 14px;cursor:pointer;color:var(--ink)}
 .tour .tnav button.go{background:var(--ac);border-color:var(--ac);color:#fff}.tour .tnav button:disabled{opacity:.35;cursor:default}.tour .tnav .end{margin-left:auto;border-color:transparent;text-decoration:underline}
 body.touring .info,body.touring .hint{display:none}
+.work{right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(430px,calc(100vw - 32px));max-height:calc(100dvh - 250px);overflow-y:auto;z-index:4}.work[hidden]{display:none}
+.work .whead{display:flex;justify-content:space-between;align-items:center;gap:8px}.work .whead b{font-size:17px}.work .whead button{border:1.5px solid var(--ink);background:none;border-radius:20px;font:600 12px Figtree,sans-serif;padding:4px 10px;cursor:pointer;color:var(--ink)}
+.work #wread{font:12.5px/1.5 "DM Mono",monospace;white-space:pre-line;margin:6px 0 4px;min-height:76px}.work svg{display:block;width:100%;height:auto}.work svg text{font:600 11.5px Figtree,sans-serif;fill:var(--ink)}.work svg text.n{font:500 10px "DM Mono",monospace;fill:#5a5c66}
+.work svg .lk{transition:opacity .15s}.work svg .nd{cursor:pointer}.work svg.sel .lk{opacity:.08}.work svg.sel .lk.on{opacity:.85}.work svg.sel .nd{opacity:.35}.work svg.sel .nd.on{opacity:1}
+body.working .info,body.working .hint{display:none}
 .ctl #spin{grid-column:1/-1;width:auto;font:600 13px Figtree,sans-serif}.ctl #spin[aria-pressed=true]{background:var(--ac);color:#fff}
 .dl{margin:2px 0 8px;font-size:13px}.rtl{margin:0 0 6px 30px;font-size:12px;line-height:1.35;opacity:.8}.rtl span{display:block}.rtl span[hidden]{display:none}.rtl i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 5px 0 0;vertical-align:-1px}.rtl i+i,.rtl #rtlg i:nth-of-type(2){margin-left:10px}.dl a{color:var(--ultra);font-weight:700}
 *{box-sizing:border-box;min-width:0}
@@ -95,7 +100,7 @@ body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset
 @media(max-height:880px){.hint{display:none}}
 @media(max-width:900px){.hint{display:none}body.karte .maplibregl-ctrl-bottom-right{bottom:auto;top:calc(70px + env(safe-area-inset-top,0px))}}
 @media(max-width:640px){
- .tour{bottom:calc(132px + env(safe-area-inset-bottom,0px))}.tbar{top:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));font-size:12px}body.touring .tbar{display:none}
+ .tour{bottom:calc(132px + env(safe-area-inset-bottom,0px));left:16px;right:16px;width:auto}.work{left:16px;right:16px;width:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));max-height:52dvh}.tbar{top:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));font-size:12px}body.touring .tbar{display:none}
  .layers{right:72px;width:auto;padding:10px 12px}
  h1{font-size:17px}.sub{display:none}.live{margin:4px 0 6px;font-size:12px}
  .tg{font-size:13px;padding:2px 0;min-height:30px;gap:6px}
@@ -125,15 +130,8 @@ body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset
   <div class="phead"><h1>Verkehrskarte Liechtenstein</h1><button id="fold" aria-expanded="true" aria-controls="pbody">Menü</button></div>
   <p class="sub">Prototyp, Studienprojekt</p>
   <p class="live" id="live" aria-live="polite">Strassennetz wird geladen</p>
-  <div class="tabs" role="group" aria-label="Bereich"><button data-t="normal" aria-pressed="true">Karte</button><button data-t="test" aria-pressed="false">Test</button><button data-t="tour" aria-pressed="false">Tour</button><a href="daten.html" title="Datenquellen und Downloads">Daten</a></div>
+  <div class="tabs" role="group" aria-label="Bereich"><button data-t="normal" aria-pressed="true">Karte</button><button data-t="work" aria-pressed="false">Arbeit</button><button data-t="tour" aria-pressed="false">Tour</button><a href="daten.html" title="Datenquellen und Downloads">Daten</a></div>
   <div class="pbody" id="pbody">
-  <div id="testui">
-   <p class="tnote"><b>Test: Rheinbrücke sperren.</b> Brücke hier oder auf der Karte anklicken. Die Arbeitswege aller Beschäftigten werden neu auf die schnellste Strecke gelegt. Schätzung, keine Messung.</p>
-   <div id="tlist"><p class="tnote">Strassennetz wird geladen</p></div>
-   <div class="tsum" id="tsum"></div>
-   <button class="tbtn" id="treset">Alle Brücken öffnen</button>
-   <p class="tnote" style="margin-top:8px">Zahlen: Beschäftigung 2024, Tabellen 1.14 und 3.1. Tagesverkehr: Zählstellen 2024, hochgerechnet mit der Veränderung der Arbeitswege.</p>
-  </div>
   <div id="normalui">
   <div class="mode" role="group" aria-label="Kartenstil"><button data-m="voxel" aria-pressed="true">Voxel</button><button data-m="karte" aria-pressed="false">Karte</button></div>
   <button class="tg" data-k="oev" aria-pressed="true"><i style="background:linear-gradient(90deg,var(--li) 50%,var(--or) 50%)"></i>Busse und Züge<em></em></button>
@@ -171,8 +169,9 @@ body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset
   <button data-v="top" aria-pressed="false">Draufsicht</button>
 </div>
 
-<div class="tbar" role="status">Test: Schätzung, keine Messung</div>
-<div class="pan tour" id="tour" hidden><small id="tstep"></small><b id="ttitle"></b><p id="ttext"></p><div class="tnav"><button id="tprev">Zurück</button><button id="tnext" class="go">Weiter</button><button id="tend" class="end">Beenden</button></div></div>
+<div class="pan tour" id="tour" hidden><div class="grip" id="tgrip"><small id="tstep"></small><i>verschiebbar</i></div><b id="ttitle"></b><p id="ttext"></p><div class="tnav"><button id="tprev">Zurück</button><button id="tnext" class="go">Weiter</button><button id="tend" class="end">Beenden</button></div></div>
+
+<div class="pan work" id="work" hidden><div class="whead"><b>Wer arbeitet wo</b><button id="wclose">Schliessen</button></div><p id="wread"></p><svg id="wsvg" viewBox="0 0 420 380" role="img" aria-label="Beschäftigte nach Wohnsitz und Arbeitsgemeinde"></svg><p class="tnote" style="margin:6px 0 0">Links der Wohnsitz, rechts die Arbeitsgemeinde. Anklicken hebt hervor. Quelle: Amt für Statistik, Beschäftigung 2024, Tabellen 1.14 und 3.1.</p></div>
 
 <div class="hint"><b>Ziehen</b> verschiebt die Karte<br><b>Rechte Maustaste</b> dreht und neigt<br><b>Scrollen</b> zoomt, <b>Pfeiltasten</b> verschieben</div>
 
@@ -277,14 +276,17 @@ const JOBC=[['Liechtenstein','#3530c0'],['Schweiz','#b7a4f2'],['Österreich','#f
 const JOBRAW=fetch('daten/beschaeftigung_2024.json').then(r=>r.json());
 const JOBS=JOBRAW.then(j=>j.arbeitsgemeinden.map((g,i)=>{const w=j.wohnsitz,parts=[w.Liechtenstein.nach[i],w.Schweiz.nach[i],w['Österreich'].nach[i],w.Deutschland.nach[i]+w.Andere.nach[i]],tot=j.total.nach[i];
  return{name:g,lo:j.lage[i][0],la:j.lage[i][1],tot,parts,val:JOBC.map(([n],k)=>`${n}: ${n1000(parts[k])} (${Math.round(parts[k]/tot*100)} %)`).join('\n')}})).catch(()=>[]);
-const jobInfo=p=>showInfo('Arbeitsplätze nach Wohnsitz der Beschäftigten',`${p.name}: ${n1000(p.tot)} Beschäftigte`,p.val,'gezählt, 31.12.2024');
+/* Ring je Arbeitsgemeinde: Fläche nach Zahl der Beschäftigten, Abschnitte nach Wohnsitz */
+const mkDonut=J=>{const d=Math.round(26+44*Math.sqrt(J.tot/11368)),S=2,c=document.createElement('canvas');c.width=c.height=(d+6)*S;const x=c.getContext('2d');x.scale(S,S);const m=(d+6)/2,R=d/2;x.beginPath();x.arc(m,m,R+2,0,7);x.fillStyle='#ffffff';x.fill();let a=-Math.PI/2;J.parts.forEach((v,k)=>{const b=a+v/J.tot*Math.PI*2;x.beginPath();x.moveTo(m,m);x.arc(m,m,R,a,b);x.closePath();x.fillStyle=JOBC[k][1];x.fill();a=b});x.beginPath();x.arc(m,m,R*.52,0,7);x.fillStyle='#f3f1ea';x.fill();x.lineWidth=1;x.strokeStyle='#1e2029';x.beginPath();x.arc(m,m,R+1.5,0,7);x.stroke();return c};
+const jobInfo=p=>{showInfo('Arbeitsplätze nach Wohnsitz der Beschäftigten',`${p.name}: ${n1000(p.tot)} Beschäftigte`,p.val,'gezählt, 31.12.2024');if(typeof WORK!=='undefined'&&UIS.tour<0)WORK.open(p.name)};
+const jobInfo0=p=>showInfo('Arbeitsplätze nach Wohnsitz der Beschäftigten',`${p.name}: ${n1000(p.tot)} Beschäftigte`,p.val,'gezählt, 31.12.2024');
 const brInfo=b=>showInfo(b.kind,b.name,b.val,b.tag);
 /* ---------- Arbeitswege: Tabellen 1.14 und 3.1 auf das Strassennetz gelegt (kürzeste Strecke je Wohnort und Arbeitsgemeinde) ---------- */
 /* Wohnorte im Ausland werden an Punkten am Kartenrand gebündelt. Aufteilung innerhalb Werdenberg: Annahme nach Einwohnerzahl.
    Österreich: Die Kartendaten enthalten dort keine Strassen. Die Wege beginnen an den vier Grenzübergängen, aufgeteilt nach dem gezählten Tagesverkehr 2024 */
 const ANCH={S:[[9.462,47.052,1]],N:[[9.497,47.262,1]],G:[[9.447,47.203,1]],W:[[9.470,47.166,.58],[9.487,47.122,.13],[9.478,47.072,.13],[9.487,47.210,.16]],AT:[]};
 const REGA={Werdenberg:'W',Sarganserland:'S','See-Gaster':'S',Landquart:'S',Plessur:'S',Andere:'S',Rheintal:'N',Rorschach:'N','St.Gallen':'N',Wil:'N',Toggenburg:'G',Schwyz:'S','Zürich':'S','Andere Kantone':'S','Appenzell Ausserrhoden':'N','Appenzell Innerrhoden':'N',Thurgau:'N',Feldkirch:'AT',Bludenz:'AT',Bregenz:'AT',Dornbirn:'AT','Andere Bundesländer':'AT'};
-const FLOW={ready:false,res:null,base:null,closed:new Set(),cbs:[],bridges:[],on(f){this.cbs.push(f);if(this.res)f(this.res)}};
+const FLOW={only:-1,ready:false,res:null,base:null,closed:new Set(),cbs:[],bridges:[],on(f){this.cbs.push(f);if(this.res)f(this.res)}};
 const flowInfo=e=>showInfo('Arbeitswege auf diesem Strassenabschnitt',`${n1000(e.w[0]+e.w[1]+e.w[2]+e.w[3])} Beschäftigte`,JOBC.map(([n],k)=>`Wohnsitz ${n}: ${n1000(e.w[k])}`).join('\n'),'Zahl gezählt 2024, Weg geschätzt');
 Promise.all([GEO,JOBRAW,BRIDGES,ZSD]).then(([geo,j,brs,zs])=>{const mD=(a,b)=>Math.hypot((a[0]-b[0])*75800,(a[1]-b[1])*111200);
  /* Autos: Dichte an den Zählstellen an den gezählten Tagesverkehr angelehnt */
@@ -320,33 +322,20 @@ Promise.all([GEO,JOBRAW,BRIDGES,ZSD]).then(([geo,j,brs,zs])=>{const mD=(a,b)=>Ma
   const pop=()=>{const r=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return r};
   while(H.length){const[d,u]=pop();if(d>dist[u])continue;const A=G.adj[u];for(let k=0;k<A.length;k+=2){const v=A[k];{const bi=eBr.get(u<v?u*N+v:v*N+u);if(bi!==undefined&&(bi<0||banB.has(bi)))continue}const nd=d+A[k+1];if(nd<dist[v]){dist[v]=nd;prev[v]=u;push([nd,v])}}}};
  FLOW.run=()=>{const ban=new Set();FLOW.bridges.forEach((b,bi)=>{if(FLOW.closed.has(b.id))ban.add(bi)});FLOW.dbg={};const E=new Map(),loads=FLOW.bridges.map(()=>[0,0,0,0]);let pm=0,lost=0,tot=0;
-  for(let d=0;d<ng;d++){tree(dn[d],ban);for(const[sn,g,arr]of src){const n=arr[d];if(!n)continue;tot+=n;if(dist[sn]===Infinity){lost+=n;FLOW.dbg[sn+'>'+d]=Math.round(n);continue}pm+=n*dist[sn];const hit=new Set();let u=sn;while(prev[u]>=0){const v=prev[u],k=u<v?u*N+v:v*N+u;let e=E.get(k);if(!e){e=[0,0,0,0];E.set(k,e)}e[g]+=n;const bi=eBr.get(k);if(bi!==undefined&&bi>=0)hit.add(bi);u=v}hit.forEach(bi=>{loads[bi][g]+=n})}}
+  for(let d=0;d<ng;d++){if(FLOW.only>=0&&d!==FLOW.only)continue;tree(dn[d],ban);for(const[sn,g,arr]of src){const n=arr[d];if(!n)continue;tot+=n;if(dist[sn]===Infinity){lost+=n;FLOW.dbg[sn+'>'+d]=Math.round(n);continue}pm+=n*dist[sn];const hit=new Set();let u=sn;while(prev[u]>=0){const v=prev[u],k=u<v?u*N+v:v*N+u;let e=E.get(k);if(!e){e=[0,0,0,0];E.set(k,e)}e[g]+=n;const bi=eBr.get(k);if(bi!==undefined&&bi>=0)hit.add(bi);u=v}hit.forEach(bi=>{loads[bi][g]+=n})}}
   /* Kanten mit gleicher Belastung zu durchgehenden Linien verbinden, Richtung immer von Süd nach Nord */
   const edges=[],by=new Map(),key=(a,b)=>a<b?a*N+b:b*N+a;E.forEach((w,k)=>{const t=w[0]+w[1]+w[2]+w[3];if(t<25)return;const wr=w.map(Math.round),sig=wr.join();let g=by.get(sig);if(!g){g={w:wr,t,adj:new Map(),ks:[]};by.set(sig,g)}const a=Math.floor(k/N),b=k%N;g.ks.push([a,b]);[[a,b],[b,a]].forEach(([x,y])=>{let l=g.adj.get(x);if(!l){l=[];g.adj.set(x,l)}l.push(y)})});
   by.forEach(g=>{const used=new Set(),out=c=>{const pts=c.map(i=>[G.X[i],G.Y[i]]);if(pts[0][1]>pts[pts.length-1][1])pts.reverse();edges.push({c:pts,w:g.w,t:g.t})};
    const walk=(a,b)=>{const c=[a,b];used.add(key(a,b));let p=a,q=b;for(;;){const nb=g.adj.get(q);if(nb.length!==2)break;const nx=nb[0]===p?nb[1]:nb[0];if(used.has(key(q,nx)))break;used.add(key(q,nx));c.push(nx);p=q;q=nx}return c};
    g.adj.forEach((nb,u)=>{if(nb.length!==2)nb.forEach(v=>{if(!used.has(key(u,v)))out(walk(u,v))})});g.ks.forEach(([a,b])=>{if(!used.has(key(a,b)))out(walk(a,b))})});
   return{edges,loads,pm,lost,tot}};
- FLOW.update=()=>{FLOW.res=FLOW.run();if(!FLOW.closed.size)FLOW.base=FLOW.res;const bl=new Set();FLOW.bridges.forEach(b=>{if(FLOW.closed.has(b.id))b.segs.forEach(i=>bl.add(i))});geo.car.blocked.clear();bl.forEach(i=>geo.car.blocked.add(i));geo.car.reweight();SIM.cars.forEach(a=>{if(bl.has(a.i))Object.assign(a,spawn(a.net))});FLOW.cbs.forEach(f=>f(FLOW.res));testRender()};
+ FLOW.update=()=>{FLOW.res=FLOW.run();if(!FLOW.closed.size)FLOW.base=FLOW.res;const bl=new Set();FLOW.bridges.forEach(b=>{if(FLOW.closed.has(b.id))b.segs.forEach(i=>bl.add(i))});geo.car.blocked.clear();bl.forEach(i=>geo.car.blocked.add(i));geo.car.reweight();SIM.cars.forEach(a=>{if(bl.has(a.i))Object.assign(a,spawn(a.net))});FLOW.cbs.forEach(f=>f(FLOW.res))};
  FLOW.toggle=id=>{if(!FLOW.bridges.some(b=>b.id===id))return;FLOW.closed.has(id)?FLOW.closed.delete(id):FLOW.closed.add(id);FLOW.update()};
  FLOW.ready=true;const cl=[...FLOW.closed];FLOW.closed.clear();FLOW.update();if(cl.length){cl.forEach(x=>FLOW.closed.add(x));FLOW.update()}};
  build(geo.busL,10);
  /* zweiter Durchgang mit den Strassen in voller Auflösung entlang des Rheins: erst dort sind die Autobahnanschlüsse enthalten */
  geo.rail14.then(R=>{if(!R||R.road.length<200)return;const out=[];geo.busL.forEach(l=>{let run=[];l.c.forEach(p=>{if(inScan(p)){if(run.length){run.push(p);if(run.length>1)out.push({c:run,cls:l.cls})}run=[]}else run.push(p)});if(run.length>1)out.push({c:run,cls:l.cls})});
   FLOW.z14=R.road.length;build(dens(R.road.concat(out).map(l=>({c:l.c,f:1,cls:l.cls})),12).map((l,i)=>({c:l.c,cls:(i<R.road.length?R.road[i]:out[i-R.road.length]).cls})),25,R.bord);FLOW.bord=R.bord.length})}).catch(e=>{console.error(e)});
-const sumA=a=>a[0]+a[1]+a[2]+a[3];
-const testRender=()=>{const box=document.getElementById('tlist'),sm=document.getElementById('tsum');if(!box||!FLOW.res||!FLOW.base)return;box.replaceChildren();
- [...FLOW.bridges].reverse().forEach((b,ri)=>{const bi=FLOW.bridges.length-1-ri,cl=FLOW.closed.has(b.id),l0=sumA(FLOW.base.loads[bi]),l1=cl?0:sumA(FLOW.res.loads[bi]),d1=l0?Math.round(b.dtv*l1/l0/10)*10:b.dtv,row=document.createElement('div');row.className='brow';
-  const bt=document.createElement('button');bt.setAttribute('aria-pressed',cl);bt.append(b.name.replace(/ Rheinbrücke| - Rheinbrücke/,''));const sp=document.createElement('span');sp.textContent=cl?'gesperrt':'offen';bt.append(sp);bt.addEventListener('click',()=>FLOW.toggle(b.id));
-  const tx=document.createElement('div'),ch=l1-l0;tx.textContent=FLOW.closed.size?`Arbeitswege ${n1000(l0)} → ${n1000(l1)}`+(l0&&ch?` (${ch>0?'+':''}${Math.round(ch/l0*100)} %)`:'')+`\nTagesverkehr ${n1000(b.dtv)} → ${n1000(d1)} Fz.`:`Arbeitswege ${n1000(l0)}\nTagesverkehr ${n1000(b.dtv)} Fz. (gezählt 2024)`;if(ch>0)tx.className='up';row.append(bt,tx);box.append(row)});
- const r=FLOW.res,b0=FLOW.base,aff=FLOW.bridges.reduce((a,b,bi)=>a+(FLOW.closed.has(b.id)?sumA(b0.loads[bi]):0),0);sm.textContent=FLOW.closed.size?`Betroffen: ${n1000(aff)} Arbeitswege\nMehr Fahrzeit im Mittel: rund ${aff?((r.pm-b0.pm)/aff/1000).toFixed(0):'0'} Min. je Richtung, ohne Stau`+(r.lost-b0.lost>0?`\nOhne Strassenverbindung: ${n1000(r.lost-b0.lost)}`:''):`${n1000(b0.tot-b0.lost)} Arbeitswege zwischen den Gemeinden und aus dem Ausland, davon ${n1000(b0.loads.reduce((a,l)=>a+sumA(l),0))} über eine Rheinbrücke`};
-const zsInfo=z=>showInfo(z.typ==='miv'?'Zählstelle Motorfahrzeuge':'Zählstelle Velo',z.name,z.dtv?`${n1000(z.dtv)} pro Tag im Jahresmittel\n${n1000(z.dwv)} an Werktagen\nRichtungen: ${z.r1}, ${z.r2}`:'Keine Werte im Datensatz',z.dtv?`gezählt, ${z.jahr}`+(z.monate<12?`, ${z.monate} Monate`:''):'Zählstelle');
-const spawn=net=>{let i=net.pick();for(let k=0;k<8&&net.blocked.has(i);k++)i=net.pick();const s=net.segs[i];return{net,i,dir:Math.random()<.5?1:-1,pos:Math.random()*s.L,v:s.v*(.75+Math.random()*.5),lo:s.c[0][0],la:s.c[0][1]}};
-const advance=(a,dt)=>{let s=a.net.segs[a.i];a.pos+=a.dir*a.v*dt;
- for(let g=0;(a.pos>s.L||a.pos<0)&&g<5;g++){const atEnd=a.pos>s.L,over=atEnd?a.pos-s.L:-a.pos,p=atEnd?s.c[s.c.length-1]:s.c[0],cand=a.net.near(p,a.i);
-  if(!cand.length||g===4){Object.assign(a,spawn(a.net));s=a.net.segs[a.i];break}
-  const[j,e]=cand[Math.floor(Math.random()*cand.length)];a.i=j;s=a.net.segs[j];a.dir=e?-1:1;a.pos=Math.min(s.L,Math.max(0,e?s.L-over:over));a.v=s.v*(.75+Math.random()*.5)}
- const c=s.c,cum=s.cum;let lo=0,hi=cum.length-1;while(lo<hi-1){const m=(lo+hi)>>1;if(cum[m]<=a.pos)lo=m;else hi=m}const f=Math.min(1,Math.max(0,(a.pos-cum[lo])/((cum[hi]-cum[lo])||1)));a.lo=c[lo][0]+(c[hi][0]-c[lo][0])*f;a.la=c[lo][1]+(c[hi][1]-c[lo][1])*f};
 /* Typischer Tagesverlauf Werktag in Prozent des Tagesverkehrs pro Stunde (Annahme, bis die Jahresauswertung MIV eingelesen ist) */
 const HC=[0.9,0.6,0.4,0.4,0.7,1.9,4.6,7.6,6.9,5.6,5.4,5.7,6.0,5.8,5.9,6.5,7.7,8.4,6.7,4.7,3.5,2.7,2.0,1.4],HMAX=8.4,PEAK_CARS=2400,PEAK_BIKES=220;
 const nowZH=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit',weekday:'short',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return{h:+p.hour,m:+p.minute,wd:p.weekday}};
@@ -386,7 +375,7 @@ fetch('oev.json').then(r=>r.json()).then(j=>{OEV.start=Date.UTC(2026,11,13);OEV.
  OEV.trips=j.trips.map(([p,h,t0,ds,b,st,off])=>{const t=[t0];if(ds)ds.split(',').forEach(x=>t.push(t[t.length-1]+(+x)));const bin=atob(b),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);const P=OEV.pats[p];return{s:P.s,kind:P.kind,line:P.line,rid:P.rid,st:st??t0,off:off||0,hs:j.hs[h],t,b:u}});
  OEV.ready=true;OEV.setDay();OEV.cbs.forEach(f=>f())}).catch(()=>{OEV.err=true});
 const oevNow=()=>{const out=[];out.canc=0;if(!OEV.ready)return out;const m0=SIM.tod()/60,live=RT.live();
- const add=(tr,m)=>{const r=live?tr.rt:null,t=r?r.te:tr.t,n=t.length;if(r&&r.canc){if(m>=tr.t[0]&&m<=tr.t[n-1])out.canc++;return}if(m<t[0]||m>t[n-1])return;let i=0;while(i<n-2&&t[i+1]<=m)i++;const d=t[i+1]-t[i],f=d>0?Math.min(1,Math.max(0,(m-t[i])/d)):1;const[lo,la]=atSeg(segOf(tr.s[i],tr.s[i+1]),f),dly=r?r.dl[i+1]:0;out.push({lo,la,kind:tr.kind,line:tr.line,hs:tr.hs,next:OEV.stops[tr.s[i+1]][0],nextT:tr.t[i+1],rt:r?1:0,dly,dc:r?(dly>=360?2:dly>=180?1:0):0})};
+ const add=(tr,m)=>{const r=live?tr.rt:null,t=r?r.te:tr.t,n=t.length;if(r&&r.canc){if(m>=tr.t[0]&&m<=tr.t[n-1])out.canc++;return}if(m<t[0]||m>t[n-1])return;let i=0;while(i<n-2&&t[i+1]<=m)i++;const d=t[i+1]-t[i],f=d>0?Math.min(1,Math.max(0,(m-t[i])/d)):1;const sg=segOf(tr.s[i],tr.s[i+1]),[lo,la]=atSeg(sg,f),e=Math.min(.45,25/(sg.L||1)),pa=atSeg(sg,Math.max(0,f-e)),pb=atSeg(sg,Math.min(1,f+e)),hd=Math.atan2((pb[0]-pa[0])*75800,(pb[1]-pa[1])*111200),dly=r?r.dl[i+1]:0;out.push({lo,la,hd,kind:tr.kind,line:tr.line,hs:tr.hs,next:OEV.stops[tr.s[i+1]][0],nextT:tr.t[i+1],rt:r?1:0,dly,dc:r?(dly>=360?2:dly>=180?1:0):0})};
  for(const tr of OEV.today)add(tr,m0);for(const tr of OEV.yday)add(tr,m0+1440);return out};
 /* ---------- Echtzeit: Prognosen GTFS-RT von opentransportdata.swiss über /api/rt ---------- */
 const RT={ok:false,reason:'',at:0,ts:0,matched:0,last:null,set:[]};
@@ -480,7 +469,7 @@ const ICONS={bike:mkDot('#22a35a'),car:mkDot('#ffd21f'),zsm:mkTile(BARS,'#1e2029
 /* ---------- UI ---------- */
 const info=document.getElementById('info');
 const showInfo=(kind,name,val,ex)=>{info.classList.remove('idle');info.replaceChildren();const a=document.createElement('small');a.textContent=kind;const b=document.createElement('b');b.textContent=name;const c=document.createElement('div');c.className='v';c.textContent=val;const d=document.createElement('span');d.className='tag';d.textContent=typeof ex==='string'?ex:(ex?'Beispielwert':'live, Beispiel');info.append(a,b,c,d)};
-const UIS={spin:false,test:false,tour:-1};
+const UIS={spin:false,test:false,tour:-1,col:false,pulse:false};
 const layerState={oev:true,auto:true,velo:true,pend:true,job:true,zs:true,br:true,lab:true};
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mode='voxel',curView='all';
@@ -502,10 +491,10 @@ V.voxel=(()=>{
  const skyDay=new THREE.Color('#3530c0'),skyNight=new THREE.Color('#0b0a26'),cloudDay=new THREE.Color('#ffffff'),cloudNight=new THREE.Color('#5d5aa0');
  const applyNight=()=>{const d=SUN.d;scene.background.copy(skyNight).lerp(skyDay,d);scene.fog.color.copy(scene.background);ground.material.color.set(mixC('#0a0920','#2c28a8',d));amb.intensity=.14+.41*d;sun.intensity=.06+.74*d;stars.material.opacity=(1-d)*.9;clouds.forEach(c=>c.material.color.copy(cloudNight).lerp(cloudDay,d))};
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:'#2c28a8'}));ground.rotation.x=-Math.PI/2;ground.position.y=-.01;scene.add(ground);
- const groups={oev:new THREE.Group(),auto:new THREE.Group(),velo:new THREE.Group(),pend:new THREE.Group(),zs:new THREE.Group(),br:new THREE.Group(),job:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
+ const groups={oev:new THREE.Group(),auto:new THREE.Group(),velo:new THREE.Group(),pend:new THREE.Group(),zs:new THREE.Group(),br:new THREE.Group(),job:new THREE.Group(),jobcol:new THREE.Group()};groups.jobcol.visible=UIS.col;Object.values(groups).forEach(g=>scene.add(g));
  const cols=Math.round((LON1-LON0)*KX/CELL),rows=Math.round((LAT1-LAT0)*KZ/CELL),x0=X(LON0),z0=Z(LAT1),H=new Float32Array(cols*rows);
  const top=(x,z)=>{const c=Math.floor((x-x0)/CELL),r=Math.floor((z-z0)/CELL);return(c<0||r<0||c>=cols||r>=rows)?0:H[r*cols+c]};
- const pick=[],movers=[],arcs=[],vpool=[],vmat=new Map();let fEdgeRef=()=>[];let labs=[],carMesh=null,bikeMesh=null,stopMesh=null,curV={},zsMesh=[],brMesh=[],putVeh=null,putAgents=null,built=false;
+ const pick=[],movers=[],arcs=[],vmat=new Map();let fEdgeRef=()=>[];let labs=[],carMesh=null,bikeMesh=null,stopMesh=null,curV={},zsMesh=[],brMesh=[],putVeh=null,putAgents=null,built=false;
  const lam=c=>new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.35});
  /* Höhe aus Terrain Tiles (Terrarium), Zoom 11 */
  const loadDEM=async()=>{const z=11,n=2**z,tx=lo=>(lo+180)/360*n,ty=la=>{const r=la*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n};
@@ -531,8 +520,15 @@ V.voxel=(()=>{
   const sample=P=>{const out=[];for(let i=1;i<P.length;i++){const[a,b]=P[i-1],[c,d]=P[i],k=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/.08));for(let j=0;j<k;j++){const x=a+(c-a)*j/k,z=b+(d-b)*j/k;out.push(new THREE.Vector3(x,top(x,z)+.04,z))}}const[l1,l2]=P[P.length-1];out.push(new THREE.Vector3(l1,top(l1,l2)+.04,l2));return out};
   const mkBill=(type,size,cap)=>{const cv=ICONS[type],t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;const hgt=size*cv.height/cv.width,m=new THREE.InstancedMesh(new THREE.PlaneGeometry(size,hgt),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3,depthWrite:false,fog:false}),cap);m.frustumCulled=false;m.count=0;m.renderOrder=5;m.userData.h=hgt;return m};
   const matOf=v=>{const k=v.kind+'-'+v.line+'-'+v.dc;let m=vmat.get(k);if(!m){const cv=badge(v.line,v.kind,v.dc),t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;m=new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false});m.userData={a:cv.width/cv.height};vmat.set(k,m)}return m};
-  putVeh=vs=>{const n=Math.min(vs.length,400);while(vpool.length<n){const sp=new THREE.Sprite();sp.center.set(.5,0);sp.renderOrder=6;groups.oev.add(sp);pick.push(sp);vpool.push(sp)}
-   vpool.forEach((sp,i)=>{if(i>=n){sp.visible=false;return}const v=vs[i],m=matOf(v),x=X(v.lo),z=Z(v.la),hh=v.kind==='rail'?.3:.26;sp.material=m;sp.scale.set(hh*m.userData.a,hh,1);sp.position.set(x,top(x,z)+.03,z);sp.visible=true;sp.userData.v=v})};
+  /* Fahrzeuge als kleine Modelle: Bus lime mit dunklem Fensterband, Nachtbus dunkel mit hellen Fenstern, Zug rot mit hellem Dach. Darüber die Plakette mit der Liniennummer */
+  const VCOL={bus:['#c8ee4a','#1d2630','#c8ee4a'],night:['#1e2029','#ffe98a','#c8ee4a'],rail:['#ff5a2c','#1d2630','#ece9df']};
+  const mkModel=kind=>{const g=new THREE.Group(),[cb,cw,cr]=VCOL[kind],L=kind==='rail'?.62:.3,W=.1,bx=(l,h,w,c,y,x=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(l,h,w),lam(c));m.position.set(x,y,0);g.add(m);return m};
+   const body=bx(L,.055,W,cb,.05);bx(L*.97,.04,W*1.02,cw,.097);bx(L,.016,W,cr,.125);bx(L*.9,.02,W*1.04,'#1e2029',.014);bx(.012,.04,W*.86,cw,.085,L/2);
+   if(kind==='rail'){bx(.012,.11,W*1.03,'#1e2029',.075,-L/6);bx(.012,.11,W*1.03,'#1e2029',.075,L/6)}
+   const sp=new THREE.Sprite();sp.center.set(.5,0);sp.renderOrder=6;sp.position.y=.2;g.add(sp);g.userData={body,sp};body.userData.veh=g;groups.oev.add(g);pick.push(body);return g};
+  const vpools={bus:[],night:[],rail:[]};
+  putVeh=vs=>{['bus','night','rail'].forEach(kind=>{const a=vs.filter(v=>v.kind===kind),pool=vpools[kind];while(pool.length<Math.min(a.length,200))pool.push(mkModel(kind));
+    pool.forEach((g,i)=>{if(i>=a.length){g.visible=false;return}const v=a[i],m=matOf(v),x=X(v.lo),z=Z(v.la),hh=.17;g.visible=true;g.position.set(x,top(x,z)+.02,z);g.rotation.y=Math.PI/2-v.hd;const sp=g.userData.sp;sp.material=m;sp.scale.set(hh*m.userData.a,hh,1);g.userData.body.userData.v=v})})};
   const lineGrp=new THREE.Group();groups.oev.add(lineGrp);
   const drawLines=()=>{lineGrp.children.slice().forEach(o=>{o.geometry.dispose();lineGrp.remove(o)});OEV.pats.forEach(p=>{const pts=sample(P3(OEV.patCoords(p)));const l=p.kind==='rail'?new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:'#ff5a2c',dashSize:.15,gapSize:.1})):new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:'#9cc21e',transparent:true,opacity:.75}));if(p.kind==='rail')l.computeLineDistances();lineGrp.add(l)})};
   OEV.onGeom(drawLines);
@@ -542,7 +538,8 @@ V.voxel=(()=>{
   BRIDGES.then(L=>L.forEach(b=>{const A=b.c[0],B=b.c[b.c.length-1],ax=X(A[0]),az=Z(A[1]),bx=X(B[0]),bz=Z(B[1]),len=Math.hypot(bx-ax,bz-az),y=Math.max(top(ax,az),top(bx,bz))+.07,col=b.typ==='rail'?'#ff5a2c':b.typ==='lv'?'#4fd08a':'#ffffff';
    const m=new THREE.Mesh(new THREE.BoxGeometry(len,.05,b.typ==='road'?.11:.07),new THREE.MeshBasicMaterial({color:col}));m.position.set((ax+bx)/2,y,(az+bz)/2);m.rotation.y=-Math.atan2(bz-az,bx-ax);m.userData={br:b};groups.br.add(m);pick.push(m);brMesh.push([m,b]);
    [[ax,az],[bx,bz]].forEach(([px,pz])=>{const f=new THREE.Mesh(new THREE.BoxGeometry(.06,y,.06),new THREE.MeshBasicMaterial({color:'#1e2029'}));f.position.set(px,y/2,pz);groups.br.add(f)})}));
-  JOBS.then(L=>L.forEach(J=>{const x=X(J.lo)+.35,z=Z(J.la);let y=top(x,z);J.parts.forEach((v,k)=>{const h=v/11368*2.4;if(h<.004)return;const m=new THREE.Mesh(new THREE.BoxGeometry(.3,h,.3),new THREE.MeshBasicMaterial({color:JOBC[k][1]}));m.position.set(x,y+h/2,z);y+=h;m.userData={job:J};groups.job.add(m);pick.push(m)})}));
+  JOBS.then(L=>L.forEach(J=>{const x=X(J.lo)+.35,z=Z(J.la);let y=top(x,z);J.parts.forEach((v,k)=>{const h=v/11368*2.4;if(h<.004)return;const m=new THREE.Mesh(new THREE.BoxGeometry(.3,h,.3),new THREE.MeshBasicMaterial({color:JOBC[k][1]}));m.position.set(x,y+h/2,z);y+=h;m.userData={job:J};groups.jobcol.add(m);pick.push(m)});
+   const cv=mkDonut(J),t=new THREE.CanvasTexture(cv),d=.5+1.1*Math.sqrt(J.tot/11368),r=new THREE.Mesh(new THREE.PlaneGeometry(d,d),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,fog:false}));r.rotation.x=-Math.PI/2;const rx=X(J.lo),rz=Z(J.la);let ty=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)ty=Math.max(ty,top(rx+a*d/2.4,rz+b*d/2.4));r.position.set(rx,ty+.035,rz);r.renderOrder=3;r.userData={job:J};groups.job.add(r);pick.push(r)}));
   carMesh=mkBill('car',.075,3000);bikeMesh=mkBill('bike',.085,400);groups.auto.add(carMesh);groups.velo.add(bikeMesh);
   const m5=new THREE.Matrix4(),v5=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);putAgents=(mesh,arr,cap)=>{const k=Math.min(arr.length,cap),dy=mesh.userData.h/2+.02;for(let i=0;i<k;i++){const a=arr[i],x=X(a.lo),z=Z(a.la);m5.compose(v5.set(x,top(x,z)+dy,z),cam.quaternion,one);mesh.setMatrixAt(i,m5)}mesh.count=k;mesh.instanceMatrix.needsUpdate=true};
   /* Arbeitswege als Bänder: je Strassenstück und Wohnsitzgruppe ein Quader, Gruppen übereinander */
@@ -552,7 +549,7 @@ V.voxel=(()=>{
     for(let i=1;i<pts.length;i++){const ax=X(pts[i-1][0]),az=Z(pts[i-1][1]),bx=X(pts[i][0]),bz=Z(pts[i][1]),len=Math.hypot(bx-ax,bz-az);if(len<.002)continue;const mx=(ax+bx)/2,mz=(az+bz)/2,y0=Math.max(top(ax,az),top(bx,bz))+.05,ang=-Math.atan2(bz-az,bx-ax);let lvl=0;
      for(let g=0;g<4;g++){const w=e.w[g];if(w<40||n>=40000)continue;fd.position.set(mx,y0+lvl*.03,mz);fd.rotation.set(0,ang,0);fd.scale.set(len+.03,1,Math.max(.025,w*4e-5));fd.updateMatrix();fMesh.setMatrixAt(n,fd.matrix);fMesh.setColorAt(n,fc3.set(JOBC[g][1]));fEdge[n]=e;n++;lvl++}}});
    fMesh.count=n;fMesh.instanceMatrix.needsUpdate=true;if(fMesh.instanceColor)fMesh.instanceColor.needsUpdate=true});
-  FLOW.on(()=>brMesh.forEach(([m,b])=>m.material.color.set(FLOW.closed.has(b.id)?'#e5252a':b.typ==='rail'?'#ff5a2c':b.typ==='lv'?'#4fd08a':'#ffffff')));
+  
   labs=PLACES.map(([t,lo,la,x])=>{const e=document.createElement('div');e.className='lab'+(x?' x':'');e.textContent=t;labBox.appendChild(e);const px=X(lo),pz=Z(la);return{e,v:new THREE.Vector3(px,top(px,pz)+.1,pz)}});
   built=true;msg.remove()};
  Promise.all([loadDEM(),GEO]).then(([elev,geo])=>build(elev,geo)).catch(()=>{msg.textContent='Gelände konnte nicht geladen werden'});
@@ -567,7 +564,7 @@ V.voxel=(()=>{
  renderer.domElement.addEventListener('pointerdown',()=>{fly=null});
  const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
  renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
- renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const R=renderer.domElement.getBoundingClientRect();mv.set((e.clientX-R.left)/R.width*2-1,-(e.clientY-R.top)/R.height*2+1);ray.setFromCamera(mv,cam);const hit=ray.intersectObjects(pick.filter(o=>o.visible&&o.parent.visible))[0];if(hit){const u=hit.object.userData;if(u.inst==='stop')stopInfo(hit.instanceId);else if(u.inst==='flow'){const e=fEdgeRef()[hit.instanceId];if(e)flowInfo(e)}else if(u.v)vehInfo(u.v);else if(u.br){if(UIS.test&&FLOW.bridges.includes(u.br))FLOW.toggle(u.br.id);else brInfo(u.br)}else if(u.job)jobInfo(u.job);else if(u.inst){const v=curV[u.inst][hit.instanceId];if(v)zsInfo(v)}else showInfo(u.kind,u.name,u.val,u.ex)}});
+ renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const R=renderer.domElement.getBoundingClientRect();mv.set((e.clientX-R.left)/R.width*2-1,-(e.clientY-R.top)/R.height*2+1);ray.setFromCamera(mv,cam);const hit=ray.intersectObjects(pick.filter(o=>o.visible&&o.parent.visible&&(!o.userData.veh||(o.userData.veh.visible&&groups.oev.visible))))[0];if(hit){const u=hit.object.userData;if(u.inst==='stop')stopInfo(hit.instanceId);else if(u.inst==='flow'){const e=fEdgeRef()[hit.instanceId];if(e)flowInfo(e)}else if(u.v)vehInfo(u.v);else if(u.br){if(UIS.test&&FLOW.bridges.includes(u.br))FLOW.toggle(u.br.id);else brInfo(u.br)}else if(u.job)jobInfo(u.job);else if(u.inst){const v=curV[u.inst][hit.instanceId];if(v)zsInfo(v)}else showInfo(u.kind,u.name,u.val,u.ex)}});
  const size=()=>{const w=innerWidth,h=innerHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.fov=w<640?55:42;cam.updateProjectionMatrix()};
  addEventListener('resize',size);size();
  const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2,tmp=new THREE.Vector3();
@@ -576,6 +573,7 @@ V.voxel=(()=>{
   const s=now/1000;
   if(built){
    if(groups.oev.visible)putVeh(oevNow());
+   brMesh.forEach(([m,b])=>{const on=UIS.pulse&&b.typ==='road',k=on?1+.9*(.5+.5*Math.sin(now/170)):1;m.scale.set(1,on?k*2.2:1,k);m.material.color.set(on?'#ffd21f':b.typ==='rail'?'#ff5a2c':b.typ==='lv'?'#4fd08a':'#ffffff')});
    if(groups.zs.visible)zsMesh.forEach(([o,a])=>putAgents(o,a,a.length));
    if(groups.auto.visible)putAgents(carMesh,SIM.cars,3000);if(groups.velo.visible)putAgents(bikeMesh,SIM.bikes,400);
    arcs.forEach(a=>a.o.position.copy(a.cv.getPointAt((s/14+a.ph)%1)))}
@@ -601,7 +599,7 @@ const initKarte=async()=>{
  window.VK={map,OEV,RT,FLOW,SIM};
  map.once('load',()=>{const l=document.getElementById('mapload');if(l)l.remove()});
  map.once('idle',()=>{const l=document.getElementById('mapload');if(l)l.remove();const a=document.querySelector('.maplibregl-ctrl-attrib');if(a)a.classList.remove('maplibregl-compact-show')});
- map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:['© swisstopo','Höhe: Mapzen, AWS','ÖV: opentransportdata.swiss','Autos, Velos: Simulation','Zählstellen: ATG Liechtenstein | Pendler: Beispiel']}),'bottom-right');
+ map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:['© swisstopo','Höhe: Mapzen, AWS','ÖV: opentransportdata.swiss','Autos, Velos: Simulation','Zählstellen: ATG Liechtenstein | Arbeitswege, Arbeitsplätze: Amt für Statistik']}),'bottom-right');
  await new Promise(r=>map.on('load',r));
  /* Gelände und Schummerung brauchen je eine eigene Quelle. Teilen sie sich eine, laden beide abwechselnd Kacheln und die Gebäude flackern */
  const DEM={type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14};
@@ -627,7 +625,9 @@ const initKarte=async()=>{
  map.addLayer({id:'bus-lines',type:'line',source:'lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#8fb51a','line-width':['interpolate',['linear'],['zoom'],10,1.4,14,3.2],'line-opacity':.85}});
  map.addLayer({id:'rail',type:'line',source:'rail',paint:{'line-color':'#ff5a2c','line-width':2.5,'line-dasharray':[2,1.5]}});
  map.addSource('job',{type:'geojson',data:fc([])});
- map.addLayer({id:'job',type:'fill-extrusion',source:'job',paint:{'fill-extrusion-color':['get','col'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':.96,'fill-extrusion-vertical-gradient':false}});
+ map.addLayer({id:'jobcol',type:'fill-extrusion',source:'job',layout:{visibility:UIS.col?'visible':'none'},paint:{'fill-extrusion-color':['get','col'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':.96,'fill-extrusion-vertical-gradient':false}});
+ map.addSource('jobp',{type:'geojson',data:fc([])});map.addSource('veh3d',{type:'geojson',data:fc([])});
+ JOBS.then(L=>{L.forEach((J,i)=>{const c=mkDonut(J);map.addImage('job-'+i,c.getContext('2d').getImageData(0,0,c.width,c.height),{pixelRatio:2})});map.getSource('jobp').setData(fc(L.map((J,i)=>pt([J.lo,J.la],{i,name:J.name,tot:J.tot,val:J.val}))))});
  JOBS.then(L=>map.getSource('job').setData(fc(L.flatMap(J=>{const lo=J.lo+.0034,la=J.la,dx=.0011,dy=.00075,out=[];let b=0;J.parts.forEach((v,k)=>{const h=v/11368*1500;out.push({type:'Feature',properties:{col:JOBC[k][1],b,h:b+h,name:J.name,tot:J.tot,val:J.val},geometry:{type:'Polygon',coordinates:[[[lo-dx,la-dy],[lo+dx,la-dy],[lo+dx,la+dy],[lo-dx,la+dy],[lo-dx,la-dy]]]}});b+=h});return out}))));
  map.addLayer({id:'br-case',type:'line',source:'br',layout:{'line-cap':'butt'},paint:{'line-color':'#1e2029','line-width':['interpolate',['linear'],['zoom'],10,4,14,11]}});
  map.addLayer({id:'br',type:'line',source:'br',layout:{'line-cap':'butt'},paint:{'line-color':['match',['get','typ'],'zu','#e5252a','rail','#ff5a2c','lv','#4fd08a','#ffffff'],'line-width':['interpolate',['linear'],['zoom'],10,2,14,7]}});
@@ -640,13 +640,16 @@ const initKarte=async()=>{
  map.addLayer({id:'veh-glow',type:'circle',source:'veh',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,8,14,20],'circle-color':['match',['get','type'],'rail','#ff5a2c','#d3f26a'],'circle-blur':1,'circle-opacity':0}});
  map.addLayer({id:'zs',type:'symbol',source:'zs',layout:{...SYM,'icon-image':['match',['get','typ'],'rad','i-zsr','i-zsm'],'icon-size':['interpolate',['linear'],['zoom'],10,.42,12,.7,14,1.1]}});
  map.addLayer({id:'br-ic',type:'symbol',source:'brp',layout:{...SYM,'icon-image':'i-br','icon-size':['interpolate',['linear'],['zoom'],10,.6,14,1.1],'icon-offset':[0,-14]}});
- map.addLayer({id:'veh',type:'symbol',source:'veh',layout:{...SYM,'icon-anchor':'bottom','icon-image':['concat','v-',['get','type'],'-',['get','line'],'-',['to-string',['get','dc']]],'icon-size':['interpolate',['linear'],['zoom'],10,.8,14,1.3]}});
+ map.addLayer({id:'job',type:'symbol',source:'jobp',layout:{...SYM,'icon-image':['concat','job-',['to-string',['get','i']]],'icon-pitch-alignment':'map','icon-rotation-alignment':'map','icon-size':['interpolate',['exponential',1.7],['zoom'],10,.42,12,.9,14,2.6]}});
+ map.addLayer({id:'br-pulse',type:'circle',source:'brp',filter:['==',['get','typ'],'road'],paint:{'circle-radius':14,'circle-color':'#ffd21f','circle-opacity':0,'circle-stroke-color':'#1e2029','circle-stroke-width':2,'circle-stroke-opacity':0}},'br-ic');
+ map.addLayer({id:'veh3d',type:'fill-extrusion',source:'veh3d',paint:{'fill-extrusion-color':['get','col'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':1}});
+ map.addLayer({id:'veh',type:'symbol',source:'veh',layout:{...SYM,'icon-anchor':'bottom','icon-offset':[0,-11],'icon-image':['concat','v-',['get','type'],'-',['get','line'],'-',['to-string',['get','dc']]],'icon-size':['interpolate',['linear'],['zoom'],10,.62,14,1.05]}});
  OEV.onReady(()=>{const seen=new Set();OEV.pats.forEach(p=>{const k=p.kind+'-'+p.line;if(seen.has(k))return;seen.add(k);[0,1,2].forEach(dc=>{const c=badge(p.line,p.kind,dc),id='v-'+k+'-'+dc;if(!map.hasImage(id))map.addImage(id,c.getContext('2d').getImageData(0,0,c.width,c.height),{pixelRatio:2})})})});
  ZSD.then(L=>map.getSource('zs').setData(fc(L.map(z=>pt([z.lo,z.la],{typ:z.typ,name:z.name,dtv:z.dtv||0,dwv:z.dwv||0,jahr:z.jahr||0,monate:z.monate||0,r1:z.r1,r2:z.r2})))));
  let BRL=[];const brData=()=>{const pr=b=>({typ:FLOW.closed.has(b.id)?'zu':b.typ,id:b.id,name:b.name,kind:b.kind,val:b.val,tag:b.tag});map.getSource('br').setData(fc(BRL.map(b=>line(b.c,pr(b)))));map.getSource('brp').setData(fc(BRL.map(b=>pt(b.P,pr(b)))))};
  BRIDGES.then(L=>{BRL=L;brData();FLOW.on(brData)});
- const G={oev:['bus-lines','rail','stops','veh-glow'],auto:['cars','cars-glow'],velo:['bikes'],pend:['pend-bg','pend-0','pend-1','pend-2','pend-3'],zs:['zs'],br:['br-case','br','br-ic'],job:['job']};
- const symbolIds=map.getStyle().layers.filter(l=>l.type==='symbol'&&!['veh','zs','br-ic'].includes(l.id)).map(l=>l.id);
+ const G={oev:['bus-lines','rail','stops','veh-glow','veh3d'],auto:['cars','cars-glow'],velo:['bikes'],pend:['pend-bg','pend-0','pend-1','pend-2','pend-3'],zs:['zs'],br:['br-case','br','br-ic'],job:['job'],jobcol:['jobcol']};
+ const symbolIds=map.getStyle().layers.filter(l=>l.type==='symbol'&&!['veh','zs','br-ic','job'].includes(l.id)).map(l=>l.id);
  const setVis=(ids,v)=>ids.forEach(id=>map.getLayer(id)&&map.setLayoutProperty(id,'visibility',v?'visible':'none'));
  const vehFilter=()=>{const t=[];if(layerState.oev)t.push('bus','night','rail');map.setFilter('veh',['in',['get','type'],['literal',t]])};
  const layer=(k,v)=>{if(k==='lab')setVis(symbolIds,v);else{setVis(G[k],v);vehFilter()}};
@@ -655,8 +658,9 @@ const initKarte=async()=>{
  OEV.onGeom(setLines);
  try{map.setSky({'sky-color':'#3530c0','horizon-color':'#9a97ee','fog-color':'#ece9df','sky-horizon-blend':.5,'horizon-fog-blend':.6,'fog-ground-blend':.9})}catch(e){}
  OEV.onReady(()=>{setLines();map.getSource('stops').setData(fc(OEV.stops.map((st,i)=>pt([st[1],st[2]],{i}))))});
- map.on('click',e=>{const f=map.queryRenderedFeatures(e.point,{layers:['veh','zs','br-ic','stops','job','br','pend-0','pend-1','pend-2','pend-3'].filter(id=>map.getLayoutProperty(id,'visibility')!=='none')})[0];if(!f)return;const p=f.properties,id=f.layer.id;if(id==='veh')vehInfo(p);else if(id==='stops')stopInfo(p.i);else if(id==='zs')zsInfo(p);else if(id==='br'||id==='br-ic'){if(UIS.test&&FLOW.bridges.some(b=>b.id===p.id))FLOW.toggle(p.id);else brInfo(p)}else if(id.startsWith('pend-'))flowInfo({w:[p.w0,p.w1,p.w2,p.w3]});else if(id==='job')jobInfo(p);else showInfo(p.kind,p.name,p.val,p.ex)});
- ['veh','stops','pend-0','pend-1','pend-2','pend-3','zs','br','br-ic','job'].forEach(id=>{map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='')});
+ map.on('click',e=>{const f=map.queryRenderedFeatures(e.point,{layers:['veh','veh3d','zs','br-ic','stops','job','jobcol','br','pend-0','pend-1','pend-2','pend-3'].filter(id=>map.getLayoutProperty(id,'visibility')!=='none')})[0];if(!f)return;const p=f.properties,id=f.layer.id;if(id==='veh'||id==='veh3d')vehInfo(p);else if(id==='stops')stopInfo(p.i);else if(id==='zs')zsInfo(p);else if(id==='br'||id==='br-ic'){if(UIS.test&&FLOW.bridges.some(b=>b.id===p.id))FLOW.toggle(p.id);else brInfo(p)}else if(id.startsWith('pend-'))flowInfo({w:[p.w0,p.w1,p.w2,p.w3]});else if(id==='job'||id==='jobcol')jobInfo(p);else showInfo(p.kind,p.name,p.val,p.ex)});
+ ['veh','stops','pend-0','pend-1','pend-2','pend-3','zs','br','br-ic','job','veh3d'].forEach(id=>{map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='')});
+ const VPART={bus:[['#1e2029',0,1.3,.9,1.04],['#c8ee4a',1.3,5.2,1,1],['#1d2630',5.2,8.2,.97,1.02],['#c8ee4a',8.2,9.4,1,1]],night:[['#111318',0,1.3,.9,1.04],['#1e2029',1.3,5.2,1,1],['#ffe98a',5.2,8.2,.97,1.02],['#c8ee4a',8.2,9.4,1,1]],rail:[['#1e2029',0,1.3,.94,1.04],['#ff5a2c',1.3,5.4,1,1],['#1d2630',5.4,8.4,.98,1.02],['#ece9df',8.4,9.6,1,1]]};
  let on=true,last=0;
  const cfx=document.getElementById('cloudfx'),cx2=cfx.getContext('2d');cx2.imageSmoothingEnabled=false;
  const drawClouds=s=>{const a=Math.max(0,Math.min(1,(map.getPitch()-35)/25));cfx.style.opacity=a;if(!a)return;cx2.clearRect(0,0,320,120);CLOUDS.forEach((c,i)=>{const sp=6+(i%4)*2,x=((i*61+s*sp)%420)-60,y=8+((i*29)%50);cx2.drawImage(c,Math.round(x),y,c.width*2,c.height*2)})};
@@ -667,7 +671,13 @@ const initKarte=async()=>{
   cfx.style.filter=`brightness(${.45+.55*d})`};
  const tick=now=>{requestAnimationFrame(tick);if(!on||now-last<80)return;last=now;const s=now/1000;drawClouds(s);if(!tick.n||now-tick.n>500){tick.n=now;applyNight()}
   if(layerState.auto)map.getSource('cars').setData(fc(SIM.cars.map(a=>pt([a.lo,a.la]))));if(layerState.velo)map.getSource('bikes').setData(fc(SIM.bikes.map(a=>pt([a.lo,a.la]))));
-  map.getSource('veh').setData(fc(oevNow().map(v=>pt([v.lo,v.la],{type:v.kind,kind:v.kind,line:v.line,hs:v.hs,next:v.next,nextT:v.nextT,rt:v.rt,dly:v.dly,dc:v.dc}))));
+  const vs=oevNow(),vp=v=>({type:v.kind,kind:v.kind,line:v.line,hs:v.hs,next:v.next,nextT:v.nextT,rt:v.rt,dly:v.dly,dc:v.dc});map.getSource('veh').setData(fc(vs.map(v=>pt([v.lo,v.la],vp(v)))));
+  /* Modelle: gedrehte Quader in Fahrtrichtung, Grösse folgt dem Zoom, damit sie in jeder Ansicht etwa gleich gross erscheinen */
+  const mpp=Math.max(.75,40075016*Math.cos(47.15*Math.PI/180)/(512*Math.pow(2,map.getZoom()))),f3=[];
+  vs.forEach(v=>{const P=VPART[v.kind]||VPART.bus,L=(v.kind==='rail'?56:25)*mpp,W=8.5*mpp,sn=Math.sin(v.hd),cs=Math.cos(v.hd),q=(a,b)=>[v.lo+(a*sn+b*cs)/75800,v.la+(a*cs-b*sn)/111200],pr=vp(v);
+   P.forEach(([col,b,h,lf,wf])=>{const l=L*lf/2,w=W*wf/2;f3.push({type:'Feature',properties:{...pr,col,b:b*mpp,h:h*mpp},geometry:{type:'Polygon',coordinates:[[q(l,w),q(l,-w),q(-l,-w),q(-l,w),q(l,w)]]}})})});
+  map.getSource('veh3d').setData(fc(f3));
+  if(UIS.pulse!==tick.pl||UIS.pulse){tick.pl=UIS.pulse;const k=.5+.5*Math.sin(now/170);map.setPaintProperty('br-pulse','circle-radius',UIS.pulse?12+12*k:0);map.setPaintProperty('br-pulse','circle-opacity',UIS.pulse?.55-.35*k:0);map.setPaintProperty('br-pulse','circle-stroke-opacity',UIS.pulse?.9:0)}
   };
  requestAnimationFrame(tick);
  return{spin:dt=>{if(!map.isMoving())map.jumpTo({bearing:map.getBearing()+dt*5})},goTo:k=>map.flyTo({...VIEWS[k],duration:still?0:1400,essential:true}),zoom:f=>map.zoomTo(map.getZoom()+(f<1?.7:-.7)),rotate:d=>map.rotateTo(map.getBearing()+(d>0?25:-25)),tilt:d=>map.easeTo({pitch:Math.max(0,Math.min(80,map.getPitch()+(d>0?10:-10)))}),
@@ -699,30 +709,54 @@ addEventListener('keydown',e=>{if(mode!=='voxel'||!V.voxel)return;const k={Arrow
 const setLayer=(k,v)=>{const b=document.querySelector(`.tg[data-k="${k}"]`);if(b&&(b.getAttribute('aria-pressed')==='true')!==v)b.click()};
 const goView=v=>{const b=document.querySelector(`.seg button[data-v="${v}"]`);if(b)b.click()};
 document.getElementById('spin').addEventListener('click',e=>{UIS.spin=!UIS.spin;e.currentTarget.setAttribute('aria-pressed',UIS.spin)});
-/* Bereiche: Karte (normal), Test (Brücken sperren), Tour */
+/* Bereiche: Karte, Arbeit (Herkunft und Arbeitsort), Tour */
 const tabs=document.querySelectorAll('.tabs button'),setTab=t=>{tabs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))};
-const setTest=v=>{UIS.test=v;document.body.classList.toggle('test',v);if(v){setLayer('pend',true);setLayer('br',true);setLayer('zs',false);testRender()}else{setLayer('zs',true);if(FLOW.closed.size){FLOW.closed.clear();FLOW.update&&FLOW.update()}}};
-document.getElementById('treset').addEventListener('click',()=>{FLOW.closed.clear();FLOW.update&&FLOW.update()});
 /* Tour: Schritte mit Ansicht, Ebenen und Text. Weiter und Zurück von Hand */
 const ALLK=['oev','auto','velo','pend','job','zs','br','lab'];
+const setCol=v=>{UIS.col=v;V.voxel&&V.voxel.layer('jobcol',v);V.karte&&V.karte.layer('jobcol',v)};
+/* ---------- Bereich Arbeit: Wohnsitz links, Arbeitsgemeinde rechts, Bänder nach Zahl der Beschäftigten ---------- */
+const WORK={sel:null,ready:false};
+WORK.build=async()=>{if(WORK.ready)return;const j=await JOBRAW,G=j.arbeitsgemeinden,w=j.wohnsitz,reg=(n,k)=>j.zupendelnde_regionen.find(r=>r.name===n&&r.ebene.startsWith(k)).nach,sub=(a,b)=>a.map((v,i)=>v-b[i]),sum=a=>a.reduce((x,y)=>x+y,0);
+ const sg=reg('St.Gallen','Kanton'),wd=reg('Werdenberg','Region'),fk=reg('Feldkirch','Region');
+ const L=[['Liechtenstein','#3530c0',w.Liechtenstein.nach],['Werdenberg','#8a76e6',wd],['übriges St. Gallen','#b7a4f2',sub(sg,wd)],['übrige Schweiz','#d8cffa',sub(w.Schweiz.nach,sg)],['Bezirk Feldkirch','#ff7fb0',fk],['übriges Österreich','#ffc2da',sub(w['Österreich'].nach,fk)],['Deutschland, andere','#c9ccd1',w.Deutschland.nach.map((v,i)=>v+w.Andere.nach[i])]].map(([n,c,a])=>({n,c,a,t:sum(a)}));
+ const R=G.map((n,i)=>({n,i,t:j.total.nach[i]})).sort((a,b)=>b.t-a.t),T=j.total.total,svg=document.getElementById('wsvg'),NS='http://www.w3.org/2000/svg',el=(t,at,par)=>{const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);(par||svg).appendChild(e);return e};
+ const H=380,top=6,gl=6,gr=4,k=(H-top*2-Math.max(gl*(L.length-1),gr*(R.length-1)))/T,xl=150,xr=270,bw=9;
+ let y=top;L.forEach(o=>{o.y=y;o.h=Math.max(1.5,o.t*k);o.cur=y;y+=o.h+gl});y=top+((L.length-1)*gl-(R.length-1)*gr)/2;R.forEach(o=>{o.y=y;o.h=Math.max(1.5,o.t*k);o.cur=y;y+=o.h+gr});
+ const links=[];L.forEach((o,li)=>R.forEach(d=>{const v=o.a[d.i];if(v<=0)return;const h=v*k,y1=o.cur+h/2,y2=d.cur+h/2;o.cur+=h;d.cur+=h;const pth=el('path',{d:`M${xl+bw},${y1}C${(xl+xr)/2},${y1} ${(xl+xr)/2},${y2} ${xr},${y2}`,fill:'none',stroke:o.c,'stroke-width':Math.max(.6,h),'stroke-opacity':.55,class:'lk'});links.push({e:pth,li,d:d.i,v})}));
+ const nodes=[];L.forEach((o,li)=>{const g=el('g',{class:'nd'});el('rect',{x:xl,y:o.y,width:bw,height:o.h,fill:o.c,rx:1.5},g);const t=el('text',{x:xl-6,y:o.y+o.h/2+1,'text-anchor':'end','dominant-baseline':'middle'},g);t.textContent=o.n;const t2=el('text',{x:xl-6,y:o.y+o.h/2+13,'text-anchor':'end','dominant-baseline':'middle',class:'n'},g);t2.textContent=n1000(o.t);if(o.h<20){t.setAttribute('y',o.y+o.h/2-3);t2.setAttribute('y',o.y+o.h/2+8)}nodes.push({e:g,side:'l',id:li});g.addEventListener('click',()=>WORK.pick('l',li))});
+ R.forEach(d=>{const g=el('g',{class:'nd'});el('rect',{x:xr,y:d.y,width:bw,height:d.h,fill:'#1e2029',rx:1.5},g);const t=el('text',{x:xr+bw+6,y:d.y+d.h/2+1,'dominant-baseline':'middle'},g);t.textContent=d.h<9?`${d.n} ${n1000(d.t)}`:d.n;if(d.h>=22){const t2=el('text',{x:xr+bw+6,y:d.y+d.h/2+13,'dominant-baseline':'middle',class:'n'},g);t2.textContent=n1000(d.t);t.setAttribute('y',d.y+d.h/2-5);t2.setAttribute('y',d.y+d.h/2+8)}else if(d.h>=9){t.textContent=`${d.n}  ${n1000(d.t)}`}el('rect',{x:xr-2,y:d.y-2,width:150,height:Math.max(12,d.h+4),fill:'transparent'},g);nodes.push({e:g,side:'r',id:d.i});g.addEventListener('click',()=>WORK.pick('r',d.i))});
+ const read=document.getElementById('wread'),zu=T-w.Liechtenstein.total,base=`${n1000(T)} Beschäftigte am 31.12.2024.\n${n1000(w.Liechtenstein.total)} wohnen in Liechtenstein, ${n1000(zu)} im Ausland (${(zu/T*100).toFixed(1)} %).\nWohnsitz oder Gemeinde anklicken.`;
+ WORK.pick=(side,id)=>{const same=WORK.sel&&WORK.sel[0]===side&&WORK.sel[1]===id;WORK.sel=same||side===null?null:[side,id];const S=WORK.sel;svg.classList.toggle('sel',!!S);links.forEach(l=>l.e.classList.toggle('on',!!S&&(S[0]==='l'?l.li===S[1]:l.d===S[1])));nodes.forEach(n=>n.e.classList.toggle('on',!!S&&((n.side===S[0]&&n.id===S[1])||links.some(l=>(S[0]==='l'?l.li===S[1]&&n.side==='r'&&n.id===l.d:l.d===S[1]&&n.side==='l'&&n.id===l.li)))));
+  let only=-1;if(!S)read.textContent=base;else if(S[0]==='r'){const d=R.find(x=>x.i===S[1]);only=d.i;const cg=[[0],[1,2,3],[4,5],[6]].map(ix=>ix.reduce((a,q)=>a+L[q].a[d.i],0));read.textContent=`${d.n}: ${n1000(d.t)} Beschäftigte\n`+['Liechtenstein','Schweiz','Österreich','übrige'].map((n,q)=>`${n} ${n1000(cg[q])} (${Math.round(cg[q]/d.t*100)} %)`).join(', ')+`\nDie Karte zeigt nur die Arbeitswege nach ${d.n}.`}
+  else{const o=L[S[1]],tp=R.map(d=>[d.n,o.a[d.i]]).sort((a,b)=>b[1]-a[1]).slice(0,4);read.textContent=`Wohnsitz ${o.n}: ${n1000(o.t)} Beschäftigte (${(o.t/T*100).toFixed(1)} %)\nArbeitsorte: `+tp.map(([n,v])=>`${n} ${n1000(v)}`).join(', ')}
+  if(FLOW.only!==only){FLOW.only=only;if(FLOW.update){FLOW.update();setLayer('pend',true)}}};
+ WORK.names=G;read.textContent=base;WORK.ready=true};
+WORK.open=async name=>{if(UIS.tour>=0)return;setTab('work');document.getElementById('work').hidden=false;document.body.classList.add('working');await WORK.build();if(name){const i=WORK.names.indexOf(name);if(i>=0&&!(WORK.sel&&WORK.sel[0]==='r'&&WORK.sel[1]===i))WORK.pick('r',i)}};
+WORK.close=()=>{document.getElementById('work').hidden=true;document.body.classList.remove('working');if(WORK.ready&&WORK.sel)WORK.pick(null)};
+document.getElementById('wclose').addEventListener('click',()=>setArea('normal'));
+/* Tour: Schritte mit Ansicht, Ebenen und Text. Weiter und Zurück von Hand */
 const TOUR=[
- {t:'Wer arbeitet in Liechtenstein',v:'all',on:['job','pend','br','lab'],x:async()=>{const j=await JOBRAW,w=j.wohnsitz,zu=j.total.total-w.Liechtenstein.total;return`${n1000(j.total.total)} Beschäftigte am 31.12.2024.\n${n1000(w.Liechtenstein.total)} wohnen in Liechtenstein, ${n1000(zu)} im Ausland (${(zu/j.total.total*100).toFixed(1)} %).\nAus der Schweiz ${n1000(w.Schweiz.total)}, aus Österreich ${n1000(w['Österreich'].total)}.`}},
- {t:'Wo die Arbeitsplätze sind',v:'ober',on:['job','lab'],x:async()=>{const L=[...(await JOBS)].sort((a,b)=>b.tot-a.tot).slice(0,3);return L.map(J=>`${J.name}: ${n1000(J.tot)} Beschäftigte, davon ${Math.round((J.tot-J.parts[0])/J.tot*100)} % mit Wohnsitz im Ausland`).join('\n')+'\nDie Säulen zeigen den Wohnsitz: blau Liechtenstein, lila Schweiz, rosa Österreich.'}},
- {t:'Arbeitswege',v:'top',on:['pend','br','lab'],x:async()=>'Die Bänder zeigen, über welche Strassen die Beschäftigten zur Arbeit kommen. Die Breite entspricht der Zahl der Personen, die Farbe dem Wohnsitz.\nDie Zahlen sind gezählt. Der Weg ist geschätzt: schnellste Strecke auf der Strasse.'},
- {t:'Rheinbrücken und Zählstellen',v:'top',on:['br','zs','auto','lab'],x:async()=>{await BRIDGES;return(FLOW.bridges.length?[...FLOW.bridges].reverse().map(b=>`${b.name.replace(' Rheinbrücke','')}: ${n1000(b.dtv)}`).join('\n')+'\nMotorfahrzeuge pro Tag im Jahresmittel 2024.\n':'')+'34 Zählstellen erfassen Motorfahrzeuge, 30 erfassen Velos. Ein Klick zeigt die Werte.'}},
+ {t:'Wer arbeitet in Liechtenstein',v:'all',on:['pend','br','lab'],col:1,x:async()=>{const j=await JOBRAW,w=j.wohnsitz,zu=j.total.total-w.Liechtenstein.total;return`${n1000(j.total.total)} Beschäftigte am 31.12.2024.\n${n1000(w.Liechtenstein.total)} wohnen in Liechtenstein, ${n1000(zu)} im Ausland (${(zu/j.total.total*100).toFixed(1)} %).\nAus der Schweiz ${n1000(w.Schweiz.total)}, aus Österreich ${n1000(w['Österreich'].total)}.`}},
+ {t:'Wo die Arbeitsplätze sind',v:'ober',on:['lab'],col:1,x:async()=>{const L=[...(await JOBS)].sort((a,b)=>b.tot-a.tot).slice(0,3);return L.map(J=>`${J.name}: ${n1000(J.tot)} Beschäftigte, davon ${Math.round((J.tot-J.parts[0])/J.tot*100)} % mit Wohnsitz im Ausland`).join('\n')+'\nDie Säulen zeigen den Wohnsitz: blau Liechtenstein, lila Schweiz, rosa Österreich.'}},
+ {t:'Arbeitswege',v:'top',on:['pend','job','br','lab'],x:async()=>'Die Bänder zeigen, über welche Strassen die Beschäftigten zur Arbeit kommen. Die Breite entspricht der Zahl der Personen, die Farbe dem Wohnsitz.\nDie Zahlen sind gezählt. Der Weg ist geschätzt: schnellste Strecke auf der Strasse.'},
+ {t:'Rheinbrücken und Zählstellen',v:'top',on:['br','zs','auto','lab'],pulse:1,x:async()=>{await BRIDGES;return(FLOW.bridges.length?[...FLOW.bridges].reverse().map(b=>`${b.name.replace(' Rheinbrücke','')}: ${n1000(b.dtv)}`).join('\n')+'\nMotorfahrzeuge pro Tag im Jahresmittel 2024. Die fünf Strassenbrücken blinken gelb.\n':'')+'34 Zählstellen erfassen Motorfahrzeuge, 30 erfassen Velos. Ein Klick zeigt die Werte.'}},
  {t:'Bus und Bahn',v:'vaduz',on:['oev','lab'],x:async()=>{const n=oevNow().filter(v=>v.kind!=='rail').length;return`${n} Busse sind zu dieser Uhrzeit unterwegs.\nDie Plakette zeigt die Liniennummer. Gelber Rahmen: ab 3 Minuten verspätet. Roter Rahmen: ab 6 Minuten.\nEin Klick zeigt den nächsten Halt und die Prognose.`}},
- {t:'Tagesverlauf',v:'all',on:['oev','auto','velo','lab'],day:'wk',time:450,speed:60,x:async()=>'Ein Werktag ab 07:30 mit 60-fachem Tempo.\nIm Bereich Karte lässt sich jede Uhrzeit mit dem Regler einstellen. Hell und dunkel folgen dem Sonnenstand in Vaduz.'},
- {t:'Test: Brücke sperren',v:'top',on:['pend','br','lab'],last:1,x:async()=>'Im Bereich Test lässt sich eine Rheinbrücke sperren. Die Karte legt die Arbeitswege neu und schätzt den Verkehr auf den anderen Brücken.'}];
+ {t:'Tagesverlauf',v:'all',on:['oev','auto','velo','lab'],day:'wk',time:450,speed:60,last:1,x:async()=>'Ein Werktag ab 07:30 mit 60-fachem Tempo.\nIm Bereich Karte lässt sich jede Uhrzeit mit dem Regler einstellen. Hell und dunkel folgen dem Sonnenstand in Vaduz.'}];
 const tourEl=document.getElementById('tour');
-const tourShow=async i=>{UIS.tour=i;const S=TOUR[i];document.getElementById('tstep').textContent=`Tour ${i+1} / ${TOUR.length}`;document.getElementById('ttitle').textContent=S.t;document.getElementById('ttext').textContent='';document.getElementById('tprev').disabled=i===0;document.getElementById('tnext').textContent=S.last?'Test öffnen':'Weiter';
- ALLK.forEach(k=>setLayer(k,S.on.includes(k)));goView(S.v);if(S.day){document.querySelector(`#days button[data-d="${S.day}"]`).click();SIM.base=S.time*60-SIM.t;setTempo(S.speed)}else if(SIM.speed!==1||SIM.dayKey!=='heute')document.getElementById('now').click();
+const tourShow=async i=>{UIS.tour=i;const S=TOUR[i];document.getElementById('tstep').textContent=`Tour ${i+1} / ${TOUR.length}`;document.getElementById('ttitle').textContent=S.t;document.getElementById('ttext').textContent='';document.getElementById('tprev').disabled=i===0;document.getElementById('tnext').textContent=S.last?'Fertig':'Weiter';
+ ALLK.forEach(k=>setLayer(k,S.on.includes(k)));setCol(!!S.col);UIS.pulse=!!S.pulse;goView(S.v);if(S.day){document.querySelector(`#days button[data-d="${S.day}"]`).click();SIM.base=S.time*60-SIM.t;setTempo(S.speed)}else if(SIM.speed!==1||SIM.dayKey!=='heute')document.getElementById('now').click();
  const txt=await S.x();if(UIS.tour===i)document.getElementById('ttext').textContent=txt};
-const tourEnd=()=>{UIS.tour=-1;tourEl.hidden=true;document.body.classList.remove('touring');ALLK.forEach(k=>setLayer(k,true));document.getElementById('now').click()};
-const setArea=t=>{if(UIS.tour>=0&&t!=='tour')tourEnd();if(t==='tour'){setTest(false);setTab('tour');tourEl.hidden=false;document.body.classList.add('touring');if(matchMedia('(max-width:640px)').matches&&document.getElementById('fold').getAttribute('aria-expanded')==='true')document.getElementById('fold').click();tourShow(0)}else{setTab(t);setTest(t==='test')}};
+const tourEnd=()=>{UIS.tour=-1;UIS.pulse=false;setCol(false);tourEl.hidden=true;document.body.classList.remove('touring');ALLK.forEach(k=>setLayer(k,true));document.getElementById('now').click()};
+const foldMobile=()=>{if(matchMedia('(max-width:640px)').matches&&document.getElementById('fold').getAttribute('aria-expanded')==='true')document.getElementById('fold').click()};
+const setArea=t=>{if(UIS.tour>=0&&t!=='tour')tourEnd();if(t!=='work')WORK.close();
+ if(t==='tour'){setTab('tour');tourEl.hidden=false;tourEl.style.left=tourEl.style.top=tourEl.style.right=tourEl.style.bottom='';document.body.classList.add('touring');foldMobile();tourShow(0)}
+ else if(t==='work'){foldMobile();WORK.open()}else setTab('normal')};
 tabs.forEach(b=>b.addEventListener('click',()=>setArea(b.dataset.t)));
 document.getElementById('tprev').addEventListener('click',()=>{if(UIS.tour>0)tourShow(UIS.tour-1)});
-document.getElementById('tnext').addEventListener('click',()=>{if(TOUR[UIS.tour].last)setArea('test');else tourShow(UIS.tour+1)});
+document.getElementById('tnext').addEventListener('click',()=>{if(TOUR[UIS.tour].last)setArea('normal');else tourShow(UIS.tour+1)});
 document.getElementById('tend').addEventListener('click',()=>setArea('normal'));
+/* Tour-Feld am Griff verschieben */
+{const g=document.getElementById('tgrip');let d=null;g.addEventListener('pointerdown',e=>{const r=tourEl.getBoundingClientRect();d=[e.clientX-r.left,e.clientY-r.top];g.setPointerCapture(e.pointerId)});g.addEventListener('pointermove',e=>{if(!d)return;const r=tourEl.getBoundingClientRect(),x=Math.max(4,Math.min(innerWidth-r.width-4,e.clientX-d[0])),y=Math.max(4,Math.min(innerHeight-r.height-4,e.clientY-d[1]));tourEl.style.left=x+'px';tourEl.style.top=y+'px';tourEl.style.right='auto';tourEl.style.bottom='auto'});const up=()=>{d=null};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)}
 if(location.hash==='#karte')setMode('karte');
 }
 </script>
