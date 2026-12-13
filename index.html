@@ -186,7 +186,7 @@ body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset
 <div class="pan info idle" id="info" aria-live="polite">
   <small>Busse und Züge</small>
   <b>Nach Fahrplan 2027</b>
-  <div class="v">Bus, Zug oder Haltestelle anklicken</div>
+  <div class="v">Fahrzeug, Zählstelle, Brücke oder Ortsname anklicken</div>
   <span class="tag" id="rttag">ohne Echtzeit</span>
 </div>
 
@@ -366,10 +366,14 @@ Promise.all([GEO,JOBRAW,BRIDGES,ZSD]).then(([geo,j,brs,zs])=>{const mD=(a,b)=>Ma
  FLOW.bridges=brs.filter(b=>b.typ==='road'&&b.dtv).sort((a,b)=>a.P[1]-b.P[1]);
  /* Kanten des Netzes, die bei der Brücke den Fluss queren */
  const eBr=new Map();FLOW.bridges.forEach(b=>{b.edges=0});
- if(bord&&bord.length>50){/* jede Kante, die die Flussmitte quert: zur nächsten Strassenbrücke innerhalb 250 m, sonst nicht befahrbar (Velobrücken, Stege) */
+ if(bord&&bord.length>50){const cand=[];/* jede Kante, die die Flussmitte quert: zur nächsten Strassenbrücke innerhalb 250 m, sonst nicht befahrbar (Velobrücken, Stege) */
   const bk=new Map();bord.forEach(sg=>{const y0=Math.floor(Math.min(sg[0][1],sg[1][1])/.002),y1=Math.floor(Math.max(sg[0][1],sg[1][1])/.002);for(let y=y0;y<=y1;y++){let l=bk.get(y);if(!l){l=[];bk.set(y,l)}l.push(sg)}});
   for(let u=0;u<N;u++){if(G.X[u]>9.54||G.Y[u]<47.05||G.Y[u]>47.275)continue;const pu=[G.X[u],G.Y[u]],A=G.adj[u];for(let k=0;k<A.length;k+=2){const v=A[k];if(v<u&&G.X[v]<=9.54)continue;const pv=[G.X[v],G.Y[v]],y0=Math.floor(Math.min(pu[1],pv[1])/.002),y1=Math.floor(Math.max(pu[1],pv[1])/.002);let X=null;for(let y=y0;y<=y1&&!X;y++){const l=bk.get(y);if(l)for(const[a,c]of l){X=segP(pu,pv,a,c);if(X)break}}if(!X)continue;
-    let bi=-1,bd=250;FLOW.bridges.forEach((b,i)=>{const d=mD(X,b.P);if(d<bd){bd=d;bi=i}});eBr.set(u<v?u*N+v:v*N+u,bi);if(bi>=0)FLOW.bridges[bi].edges++;else FLOW.nox=(FLOW.nox||0)+1}}}
+    let bi=-1,bd=250;FLOW.bridges.forEach((b,i)=>{const d=mD(X,b.P);if(d<bd){bd=d;bi=i}});const ek=u<v?u*N+v:v*N+u;eBr.set(ek,bi);if(bi>=0){FLOW.bridges[bi].edges++;(cand[bi]=cand[bi]||[]).push({k:ek,X,f:A[k+1]/Math.max(1,mD(pu,pv)),pu,pv})}else FLOW.nox=(FLOW.nox||0)+1}}
+  /* Lage der Brücke: die Querung mit dem höchsten Strassenrang, bei Gleichstand die nächste zur Zählstelle. Nebenwege daneben (zum Beispiel die Holzbrücke in Vaduz) sind für Autos gesperrt */
+  cand.forEach((L,bi)=>{const b=FLOW.bridges[bi],z=zs.find(q=>q.name===b.zn&&q.typ==='miv'),ref=z?[z.lo,z.la]:b.P,fm=Math.min(...L.map(e=>e.f)),best=L.filter(e=>e.f<=fm*1.05).sort((a,c)=>mD(a.X,ref)-mD(c.X,ref))[0];
+   L.forEach(e=>{if(e.f>fm*1.3&&mD(e.X,best.X)>60){eBr.set(e.k,-1);b.edges--}});const dx=(best.pv[0]-best.pu[0])*75800,dy=(best.pv[1]-best.pu[1])*111200,n=Math.hypot(dx,dy)||1;
+   b.P=best.X;b.c=[[best.X[0]-dx/n*95/75800,best.X[1]-dy/n*95/111200],[best.X[0]+dx/n*95/75800,best.X[1]+dy/n*95/111200]];b.exact=1})}
  else FLOW.bridges.forEach((b,bi)=>{for(let u=0;u<N;u++){const pu=[G.X[u],G.Y[u]];if(mD(pu,b.P)>900)continue;const A=G.adj[u];for(let k=0;k<A.length;k+=2){const v=A[k];if(v<u)continue;if(crossAt(pu,[G.X[v],G.Y[v]],b.P)){eBr.set(u*N+v,bi);b.edges++}}}});
  FLOW.bridges.forEach(b=>{b.segs=[];cs.forEach((sg,i)=>{if(mD(sg.c[0],b.P)>2500)return;for(let q=1;q<sg.c.length;q++)if(crossAt(sg.c[q-1],sg.c[q],b.P)){b.segs.push(i);break}})});
  const dist=new Float64Array(N),prev=new Int32Array(N);
@@ -608,9 +612,10 @@ V.voxel=(()=>{
   OEV.onReady(()=>{if(!OEV.geomReady)drawLines();
    stopMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(.07,.12,.07),new THREE.MeshBasicMaterial({color:'#ffffff'}),OEV.stops.length);const mm=new THREE.Matrix4();OEV.stops.forEach((st,i)=>{const x=X(st[1]),z=Z(st[2]);mm.makeTranslation(x,top(x,z)+.06,z);stopMesh.setMatrixAt(i,mm)});stopMesh.userData={inst:'stop'};groups.oev.add(stopMesh);pick.push(stopMesh)});
   ZSD.then(L=>{[['zsm','miv'],['zsr','rad']].forEach(([ic,typ])=>{const a=L.filter(z=>z.typ===typ),o=mkBill(ic,.15,a.length||1);o.userData.inst=ic;curV[ic]=a;groups.zs.add(o);pick.push(o);zsMesh.push([o,a])})});
-  BRIDGES.then(L=>L.forEach(b=>{const A=b.c[0],B=b.c[b.c.length-1],ax=X(A[0]),az=Z(A[1]),bx=X(B[0]),bz=Z(B[1]),len=Math.hypot(bx-ax,bz-az),y=Math.max(top(ax,az),top(bx,bz))+.07,col=b.typ==='rail'?'#ff5a2c':b.typ==='lv'?'#4fd08a':'#ffffff';
-   const m=new THREE.Mesh(new THREE.BoxGeometry(len,.05,b.typ==='road'?.11:.07),new THREE.MeshBasicMaterial({color:col}));m.position.set((ax+bx)/2,y,(az+bz)/2);m.rotation.y=-Math.atan2(bz-az,bx-ax);m.userData={br:b};groups.br.add(m);pick.push(m);brMesh.push([m,b]);
-   [[ax,az],[bx,bz]].forEach(([px,pz])=>{const f=new THREE.Mesh(new THREE.BoxGeometry(.06,y,.06),new THREE.MeshBasicMaterial({color:'#1e2029'}));f.position.set(px,y/2,pz);groups.br.add(f)})}));
+  const brPlace=(m,b,posts)=>{const A=b.c[0],B=b.c[b.c.length-1],ax=X(A[0]),az=Z(A[1]),bx=X(B[0]),bz=Z(B[1]),len=Math.hypot(bx-ax,bz-az),y=Math.max(top(ax,az),top(bx,bz))+.07;m.position.set((ax+bx)/2,y,(az+bz)/2);m.rotation.y=-Math.atan2(bz-az,bx-ax);m.userData.len=len;m.scale.x=len;[[ax,az],[bx,bz]].forEach(([px,pz],i)=>{posts[i].scale.y=y;posts[i].position.set(px,y/2,pz)})};
+  BRIDGES.then(L=>L.forEach(b=>{const col=b.typ==='rail'?'#ff5a2c':b.typ==='lv'?'#4fd08a':'#ffffff',m=new THREE.Mesh(new THREE.BoxGeometry(1,.05,b.typ==='road'?.11:.07),new THREE.MeshBasicMaterial({color:col})),posts=[0,1].map(()=>{const f=new THREE.Mesh(new THREE.BoxGeometry(.06,1,.06),new THREE.MeshBasicMaterial({color:'#1e2029'}));groups.br.add(f);return f});
+   brPlace(m,b,posts);m.userData.br=b;groups.br.add(m);pick.push(m);brMesh.push([m,b,posts])}));
+  FLOW.on(()=>brMesh.forEach(([m,b,posts])=>{if(b.exact)brPlace(m,b,posts)}));
   JOBS.then(L=>L.forEach(J=>{const x=X(J.lo)+.35,z=Z(J.la);let y=top(x,z);J.parts.forEach((v,k)=>{const h=v/11368*2.4;if(h<.004)return;const m=new THREE.Mesh(new THREE.BoxGeometry(.3,h,.3),new THREE.MeshBasicMaterial({color:JOBC[k][1]}));m.position.set(x,y+h/2,z);y+=h;m.userData={job:J};groups.jobcol.add(m);pick.push(m)});
    const cv=mkDonut(J),t=new THREE.CanvasTexture(cv),d=.26+.6*Math.sqrt(J.tot/11368),r=new THREE.Mesh(new THREE.PlaneGeometry(d,d),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,fog:false}));r.rotation.x=-Math.PI/2;const rx=X(J.lo),rz=Z(J.la);let ty=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)ty=Math.max(ty,top(rx+a*d/2.4,rz+b*d/2.4));r.position.set(rx,ty+.035,rz);r.renderOrder=3;r.userData={job:J};r.visible=false;jobRing[L.indexOf(J)]=r;groups.job.add(r);pick.push(r)}));
   UIS.jobCbs.push(i=>jobRing.forEach((r,k)=>{if(r)r.visible=k===i}));
@@ -651,7 +656,7 @@ V.voxel=(()=>{
   const s=now/1000;
   if(built){
    if(groups.oev.visible)putVeh(oevNow());
-   brMesh.forEach(([m,b])=>{const on=UIS.pulse&&b.typ==='road',k=on?1+.9*(.5+.5*Math.sin(now/170)):1;m.scale.set(1,on?k*2.2:1,k);m.material.color.set(on?'#ffd21f':b.typ==='rail'?'#ff5a2c':b.typ==='lv'?'#4fd08a':'#ffffff')});
+   brMesh.forEach(([m,b])=>{const on=UIS.pulse&&b.typ==='road',k=on?1+.9*(.5+.5*Math.sin(now/170)):1;m.scale.set(m.userData.len||1,on?k*2.2:1,k);m.material.color.set(on?'#ffd21f':b.typ==='rail'?'#ff5a2c':b.typ==='lv'?'#4fd08a':'#ffffff')});
    if(groups.zs.visible)zsMesh.forEach(([o,a])=>putAgents(o,a,a.length));
    if(groups.auto.visible)putAgents(carMesh,SIM.cars,7000);if(groups.velo.visible)putAgents(bikeMesh,SIM.bikes,400);
    arcs.forEach(a=>a.o.position.copy(a.cv.getPointAt((s/14+a.ph)%1)))}
@@ -788,7 +793,7 @@ document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('.tg').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k,v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);layerState[k]=v;V.voxel&&V.voxel.layer(k,v);V.karte&&V.karte.layer(k,v)}));
 const bind=(id,fn)=>document.getElementById(id).addEventListener('click',()=>cur()&&fn(cur()));
 bind('zin',c=>c.zoom(.7));bind('zout',c=>c.zoom(1.4));bind('rl',c=>c.rotate(-1));bind('rr',c=>c.rotate(1));bind('tu',c=>c.tilt(1));bind('td',c=>c.tilt(-1));
-addEventListener('keydown',e=>{if(mode!=='voxel'||!V.voxel)return;const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(k){e.preventDefault();V.voxel.pan(...k)}else if(e.key==='+')V.voxel.zoom(.8);else if(e.key==='-')V.voxel.zoom(1.25)});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!document.getElementById('det').hidden)DET.close();else if(!document.getElementById('zsp').hidden)ZSP.close();else if(UIS.tour>=0||!document.getElementById('work').hidden)setArea('normal');return}if(mode!=='voxel'||!V.voxel)return;const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(k){e.preventDefault();V.voxel.pan(...k)}else if(e.key==='+')V.voxel.zoom(.8);else if(e.key==='-')V.voxel.zoom(1.25)});
 const setLayer=(k,v)=>{const b=document.querySelector(`.tg[data-k="${k}"]`);if(b&&(b.getAttribute('aria-pressed')==='true')!==v)b.click()};
 const goView=v=>{const b=document.querySelector(`.seg button[data-v="${v}"]`);if(b)b.click()};
 document.getElementById('spin').addEventListener('click',e=>{UIS.spin=!UIS.spin;e.currentTarget.setAttribute('aria-pressed',UIS.spin)});
