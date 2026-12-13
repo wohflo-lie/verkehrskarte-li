@@ -68,23 +68,25 @@ D=[
    ('Tabellen XLSX',L('https://www.statistikportal.li/statistikportal/publications/562-fahrzeugbestand/2025/01/1/562.2025.01_02_fahrzeugbestand-2025-tabellen-.xlsx','562.2025.01_02_fahrzeugbestand-2025-tabellen-.xlsx')),
    ('Erscheinungsdatum','15.10.2025'),('Kennzahlen','43\'041 Motorfahrzeuge, davon 31\'683 Personenwagen'),('Nutzung','CC BY 4.0'),('Stand in der Karte','Noch nicht eingebunden')],
   q='Amt für Statistik Liechtenstein, Fahrzeugbestand 30. Juni 2025, CC BY 4.0'),
- dict(id='besch',grp='Pendler',st='teilweise verwendet',t='Beschäftigung 2024 (Zupendelnde)',pub='Amt für Statistik Liechtenstein',
+ dict(id='besch',grp='Pendler',st='verwendet',t='Beschäftigung 2024 (Zupendelnde)',pub='Amt für Statistik Liechtenstein',
   rows=[('Publikation',L('https://www.statistikportal.li/de/publikation/beschaeftigung-2024/2024/01/v-1/p32544')),
    ('Tabellen XLSX',L('https://www.statistikportal.li/statistikportal/publications/281-beschaeftigung/2024/01/1/281.2024.02.1_01_beschaeftigung-2024-tab.xlsx','281.2024.02.1_01_beschaeftigung-2024-tab.xlsx')),
    ('Relevante Tabellen','281.006 Beschäftigte aus dem Ausland nach Wohnregion und Arbeitsgemeinde, seit 2008. 281.005 Beschäftigte nach Wohnland und Staatsbürgerschaft, seit 2008'),
+   ('Verwendete Tabellen im XLSX','Tabelle 1.14 Beschäftigte nach Wohnsitz und Arbeitsgemeinde. Tabelle 3.1 Zupendelnde nach Wohnsitz (Kanton, Region, Bezirk) und Arbeitsgemeinde'),('Abgeleitete Datei',L('daten/beschaeftigung_2024.json','daten/beschaeftigung_2024.json')+', beide Tabellen als JSON, Lage der Gemeinden als Näherung ergänzt'),
    ('Erscheinungsdatum','29.09.2025, Stichtag 31.12.2024'),('Kennzahlen','24\'943 Zupendelnde, 57.4 % der Beschäftigten. Aus der Schweiz 61.2 %, aus Österreich 34.6 %'),
-   ('Nutzung','CC BY 4.0'),('Stand in der Karte','Totale pro Land verwendet. Die Aufteilung auf die Grenzübergänge ist ein Beispiel.')],
+   ('Nutzung','CC BY 4.0'),('Stand in der Karte','Ebene Arbeitsplätze: Beschäftigte je Arbeitsgemeinde, gestapelt nach Wohnsitz Liechtenstein, Schweiz, Österreich und übrige. Pendlerströme: Totale pro Land verwendet, die Aufteilung auf die Grenzübergänge ist ein Beispiel.')],
   q='Amt für Statistik Liechtenstein, Beschäftigung 2024, CC BY 4.0'),
  dict(id='umfrage',grp='Pendler',st='nicht verwendet',t='Mobilität und Verkehr, Umfrage 2020',pub='Amt für Hochbau und Raumplanung',
   rows=[('Download PDF',L('https://www.llv.li/serviceportal2/amtsstellen/amt-fuer-hochbau-und-raumplanung/mobilitat-und-verkehr-das-ergebnis-einer-mehrstufigen-umfrage-2020.pdf','mobilitat-und-verkehr-das-ergebnis-einer-mehrstufigen-umfrage-2020.pdf')),
    ('Inhalt','Ergebnis einer mehrstufigen Umfrage zu Mobilität und Verkehr'),('Nutzung','Keine Lizenz angegeben')],
   q='Amt für Hochbau und Raumplanung, Liechtenstein'),
 ]
-SIM=[('Autos','Simulation auf dem Strassennetz von swisstopo. Spitzenstunde 2\'400 Autos im Kartenausschnitt, Tagesverlauf angenommen, Samstag 80 %, Sonntag 60 %. Keine echten Positionen.'),
+SIM=[('Autos','Simulation auf dem Strassennetz von swisstopo. Spitzenstunde 2\'400 Autos im Kartenausschnitt, Tagesverlauf angenommen, Samstag 80 %, Sonntag 60 %. Keine echten Positionen. Im Umkreis der Zählstellen ist die Dichte an den gezählten Tagesverkehr 2024 angelehnt.'),
  ('Velos','Simulation wie Autos, Spitzenstunde 220 Velos, nachts 30 %.'),
- ('Zählstellen-Säulen','7 Standorte mit Beispielwerten in Fahrzeugen pro Tag.'),
- ('Pendlerströme','7 Ströme über Rheinbrücken und Zollübergänge. Summen pro Land aus Beschäftigung 2024, Aufteilung auf Übergänge Beispiel.'),
- ('Busverlauf','Weg zwischen zwei Haltestellen im Browser über das Strassennetz von swisstopo berechnet. Wenn kein plausibler Weg gefunden wird, gerade Linie.')]
+ ('Arbeitswege','Zahl der Beschäftigten je Wohnort und Arbeitsgemeinde aus Beschäftigung 2024, Tabellen 1.14 und 3.1. Der Weg ist geschätzt: schnellste Strecke auf dem Strassennetz bei üblicher Geschwindigkeit je Strassentyp, alle Verkehrsmittel zusammen. Wohnorte im Ausland sind an Punkten am Kartenrand gebündelt (Buchs, Sevelen, Trübbach, Haag, Gams, Sargans, Sennwald). Aufteilung innerhalb Werdenberg nach Einwohnerzahl angenommen. Wege aus Österreich beginnen an den Grenzübergängen Schaanwald, Mauren und Schellenberg, aufgeteilt nach dem gezählten Tagesverkehr 2024, weil die Kartendaten in Österreich keine Strassen enthalten. Wege innerhalb derselben Gemeinde sind nicht dargestellt.'),
+ ('Test, Brücke sperren','Die Arbeitswege werden ohne die gesperrte Brücke neu auf die schnellste Strecke gelegt. Tagesverkehr je Brücke: gezählter Wert 2024 mal Veränderung der Arbeitswege. Keine Aussage zu Stau, Fahrzeit oder Ausweichen auf andere Verkehrsmittel.'),
+ ('Busverlauf','Weg zwischen zwei Haltestellen im Browser über das Strassennetz von swisstopo berechnet. Wenn kein plausibler Weg gefunden wird, gerade Linie.'),
+ ('Bahnverlauf','Gleise aus den Kartendaten von swisstopo in voller Auflösung, Schweiz und Liechtenstein. In Österreich enthalten diese Daten kein Gleis, dort gerade Linie ab der Grenze.')]
 FILES=[('daten/haltestellen.geojson','Haltestellen','GeoJSON, 406 Punkte, WGS84, Name pro Haltestelle'),
  ('daten/linien.geojson','Linienverläufe','GeoJSON, 164 Verläufe, WGS84, Attribute linie, art, von, nach, haltestellen. Gerade von Haltestelle zu Haltestelle'),
  ('daten/linien_fahrten.csv','Fahrten pro Linie','CSV, 38 Linien, Anzahl Fahrten Werktag, Samstag, Sonntag'),
@@ -143,7 +145,7 @@ footer{{color:var(--mute);font-size:14px;padding:30px 0 50px}}
 <article class="card"><p class="pub">Diese Teile der Karte sind keine Messdaten.</p><div class="tw"><table>{sim}</table></div></article>
 <h2 id="dateien">Abgeleitete Dateien</h2>
 <article class="card"><p class="pub">Aus dem Fahrplan 2027 erzeugt, für die Übernahme in eine andere Karte. Quellenangabe: Fahrplan 2027, Geschäftsstelle SKI, opentransportdata.swiss.</p><div class="tw"><table>{files}</table></div></article>
-</main><footer class="wrap">Stand 12.12.2026. Verkehrskarte Liechtenstein, Prototyp.</footer>
+</main><footer class="wrap">Stand 13.12.2026. Verkehrskarte Liechtenstein, Prototyp.</footer>
 </body></html>'''
 import os
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','daten.html'),'w').write(page)
