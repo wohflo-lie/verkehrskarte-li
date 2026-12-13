@@ -238,33 +238,34 @@ const loadGeo=async()=>{if(!window.maplibregl)throw new Error('lib');const d=doc
   /* Brücken: jede Strasse, Bahn oder jeder Weg, der die Mittellinie des Rheins schneidet */
   const rseg=[];rhine.forEach(l=>{for(let i=1;i<l.length;i++)rseg.push([l[i-1],l[i]])});
   /* Die Landesgrenze liegt zwischen Balzers und Ruggell in der Flussmitte. Sie ergänzt Lücken in der Mittellinie des Rheins */
-  li.forEach(l=>{for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i];if(a[0]<9.535&&b[0]<9.535&&a[1]>47.058&&a[1]<47.268&&b[1]>47.058&&b[1]<47.268)rseg.push([a,b])}});const braw=[];
+  li.forEach(l=>{for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i];if(a[0]<9.535&&b[0]<9.535&&a[1]>47.058&&a[1]<47.268&&b[1]>47.058&&b[1]<47.268)rseg.push([a,b,1])}});const braw=[];
   const isect=(a,b,c,d)=>{const ux=b[0]-a[0],uy=b[1]-a[1],vx=d[0]-c[0],vy=d[1]-c[1],den=ux*vy-uy*vx;if(!den)return null;const t=((c[0]-a[0])*vy-(c[1]-a[1])*vx)/den,u=((c[0]-a[0])*uy-(c[1]-a[1])*ux)/den;return t>=0&&t<=1&&u>=0&&u<=1?[a[0]+t*ux,a[1]+t*uy]:null};
   const mD=(a,b)=>Math.hypot((a[0]-b[0])*75800,(a[1]-b[1])*111200);
   const cut=(c,i,P,len)=>{const A=[P],B=[P];let d=0,prev=P;for(let k=i;k>=0;k--){const s=mD(prev,c[k]);if(d+s>len){const t=(len-d)/s;A.push([prev[0]+(c[k][0]-prev[0])*t,prev[1]+(c[k][1]-prev[1])*t]);break}A.push(c[k]);d+=s;prev=c[k]}d=0;prev=P;for(let k=i+1;k<c.length;k++){const s=mD(prev,c[k]);if(d+s>len){const t=(len-d)/s;B.push([prev[0]+(c[k][0]-prev[0])*t,prev[1]+(c[k][1]-prev[1])*t]);break}B.push(c[k]);d+=s;prev=c[k]}return A.reverse().concat(B.slice(1))};
   if(rseg.length)f.forEach(x=>{const pr=x.properties,cls=pr.class;if(!cls||cls==='ferry'||pr.brunnel==='tunnel')return;const g=x.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
-   ls.forEach(c=>{for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i];if(Math.max(a[1],b[1])<47.04||Math.min(a[1],b[1])>47.28)continue;for(const[r1,r2]of rseg){if(Math.max(a[0],b[0])<Math.min(r1[0],r2[0])||Math.min(a[0],b[0])>Math.max(r1[0],r2[0])||Math.max(a[1],b[1])<Math.min(r1[1],r2[1])||Math.min(a[1],b[1])>Math.max(r1[1],r2[1]))continue;const P=isect(a,b,r1,r2);if(P){braw.push({P,c:cut(c,i-1,P,95),typ:cls==='rail'?'rail':CARC[cls]?'road':'lv'});break}}}})});
-  const bridges=[];braw.sort((a,b)=>({road:0,rail:1,lv:2}[a.typ]-({road:0,rail:1,lv:2}[b.typ])));braw.forEach(b=>{if(!bridges.some(o=>mD(o.P,b.P)<(o.typ===b.typ?(b.typ==='road'?350:120):25)))bridges.push(b)});
+   ls.forEach(c=>{for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i];if(Math.max(a[1],b[1])<47.04||Math.min(a[1],b[1])>47.28)continue;for(const[r1,r2,bdr]of rseg){if(Math.max(a[0],b[0])<Math.min(r1[0],r2[0])||Math.min(a[0],b[0])>Math.max(r1[0],r2[0])||Math.max(a[1],b[1])<Math.min(r1[1],r2[1])||Math.min(a[1],b[1])>Math.max(r1[1],r2[1]))continue;const P=isect(a,b,r1,r2);if(P){braw.push({P,c:cut(c,i-1,P,95),typ:cls==='rail'?'rail':CARC[cls]?'road':'lv',bdr:bdr||0});break}}}})});
+  const bridges=[];braw.sort((a,b)=>a.bdr-b.bdr||({road:0,rail:1,lv:2}[a.typ]-({road:0,rail:1,lv:2}[b.typ])));braw.forEach(b=>{if(!bridges.some(o=>mD(o.P,b.P)<(o.typ===b.typ?(b.typ==='road'?350:120):25)))bridges.push(b)});
   const BUSF={motorway:1,trunk:.9,primary:.8,secondary:.85,tertiary:.95,minor:1.2,service:1.8},busL=[],railL=[];
   f.forEach(x=>{const cls=x.properties.class;if(!CARC[cls]&&!BIKEC[cls]&&!BUSF[cls]&&cls!=='rail')return;const g=x.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
    ls.forEach(c=>{if(c.length<2)return;const k=c[0].join()+'|'+c[c.length-1].join()+'|'+c.length;if(seen.has(k))return;seen.add(k);if(!c.some(p=>p[0]>BB[0]&&p[0]<BB[2]&&p[1]>BB[1]&&p[1]<BB[3]))return;
     if(BUSF[cls])busL.push({c,f:BUSF[cls],cls});if(cls==='rail'&&x.properties.subclass==='rail')railL.push({c,f:1});
     if(CARC[cls]){const sg=segFrom(c,cls,CARC);if(sg)car.push(sg)}if(BIKEC[cls]){const sg=segFrom(c,cls,BIKEC);if(sg)bike.push(sg)}})});
   if(!car.length)throw new Error('leer');/* Bahn: Gleise in voller Auflösung (Zoom 14) entlang Sargans, Buchs, Schaan, Feldkirch. Läuft nach dem ersten Bild weiter */
-  keep=true;const rail14=(async()=>{try{const out=[],sn=new Set();for(const c of RAILSCAN){m.jumpTo({center:c,zoom:14});await new Promise(r=>{let ok=false;const f=()=>{if(!ok){ok=true;r()}};m.once('idle',f);setTimeout(f,9000)});
-     q('transportation').forEach(x=>{const pr=x.properties;if(pr.class!=='rail'||pr.subclass!=='rail'||(x._z!==undefined&&x._z<14))return;const g=x.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
-      ls.forEach(c=>{if(c.length<2)return;const k=c[0].join()+'|'+c[c.length-1].join()+'|'+c.length;if(sn.has(k))return;sn.add(k);out.push({c,f:pr.service?4:1})})})}
-    return out.length>40?out.concat(railL.filter(l=>!l.c.some(inScan))):null}catch(e){return null}finally{m.remove();d.remove()}})();
+  keep=true;const rail14=(async()=>{try{const out=[],road=[],sn=new Set();for(const c of RAILSCAN){m.jumpTo({center:c,zoom:14});await new Promise(r=>{let ok=false;const f=()=>{if(!ok){ok=true;r()}};m.once('idle',f);setTimeout(f,9000)});
+     q('transportation').forEach(x=>{const pr=x.properties,isRail=pr.class==='rail'&&pr.subclass==='rail';if((!isRail&&!BUSF[pr.class])||(x._z!==undefined&&x._z<14))return;const g=x.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+      ls.forEach(c=>{if(c.length<2)return;const k=pr.class+c[0].join()+'|'+c[c.length-1].join()+'|'+c.length;if(sn.has(k))return;sn.add(k);if(isRail)out.push({c,f:pr.service?4:1});else road.push({c,cls:pr.class})})})}
+    return out.length>40?{rail:out.concat(railL.filter(l=>!l.c.some(inScan))),road}:null}catch(e){return null}finally{m.remove();d.remove()}})();
   return{car:mkNet(car),bike:mkNet(bike),li,rhine,busL,railL,bridges,rail14,rseg}}finally{if(!keep){m.remove();d.remove()}}};
 const GEO=loadGeo();
 const n1000=v=>Math.round(v).toLocaleString('de-CH');
 const BRT={road:'Strassenbrücke über den Rhein',rail:'Eisenbahnbrücke über den Rhein',lv:'Brücke für Velo und Fussverkehr über den Rhein'};
-const BRIDGES=Promise.all([GEO,ZSD]).then(([g,zs])=>{const mD=(a,b)=>Math.hypot((a[0]-b[0])*75800,(a[1]-b[1])*111200),L=g.bridges.map(b=>({...b}));
+const BRIDGES=Promise.all([GEO,ZSD]).then(([g,zs])=>{const mD=(a,b)=>Math.hypot((a[0]-b[0])*75800,(a[1]-b[1])*111200),L0=g.bridges.map(b=>({...b}));
  const nearZ=(P,typ,re,max)=>{let best=null,bd=max;zs.forEach(z=>{if(z.typ!==typ||!re.test(z.name))return;const d=mD(P,[z.lo,z.la]);if(d<bd){bd=d;best=z}});return best};
+ const RXB=/^[^ ]+ (- )?Rheinbrücke$/,L=L0.filter(b=>!b.bdr||(b.typ==='road'&&nearZ(b.P,'miv',RXB,600)));
  /* Velobrücken, die in den Kartendaten dieser Zoomstufe fehlen: aus der Lage der Zählstelle, quer zum Rhein */
  zs.filter(z=>z.typ==='rad'&&/LV.Brücke|Energiebrücke|Holzbrücke/.test(z.name)).forEach(z=>{const Z0=[z.lo,z.la];let best=null,bd=1e9;g.rhine.forEach(l=>{for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],ux=(b[0]-a[0])*75800,uy=(b[1]-a[1])*111200,wx=(Z0[0]-a[0])*75800,wy=(Z0[1]-a[1])*111200,t=Math.max(0,Math.min(1,(wx*ux+wy*uy)/((ux*ux+uy*uy)||1))),P=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],d=mD(P,Z0);if(d<bd){bd=d;const n=Math.hypot(ux,uy)||1;best={P,nx:-uy/n,ny:ux/n}}}});
   if(!best||bd>500||L.some(o=>o.typ==='lv'&&mD(o.P,best.P)<300))return;const k=70;L.push({P:best.P,typ:'lv',c:[[best.P[0]-best.nx*k/75800,best.P[1]-best.ny*k/111200],[best.P[0]+best.nx*k/75800,best.P[1]+best.ny*k/111200]]})});
- L.forEach(b=>{const z=b.typ==='road'?nearZ(b.P,'miv',/rücke/i,700):b.typ==='lv'?nearZ(b.P,'rad',/rücke/i,400):null;b.name=b.typ==='rail'?'Eisenbahnbrücke Schaan, Buchs':z?z.name.replace(' - ',' '):'Rheinbrücke';b.kind=BRT[b.typ];
+ L.forEach(b=>{const z=b.typ==='road'?nearZ(b.P,'miv',RXB,700):b.typ==='lv'?nearZ(b.P,'rad',/rücke/i,400):null;b.name=b.typ==='rail'?'Eisenbahnbrücke Schaan, Buchs':z?z.name.replace(' - ',' '):'Rheinbrücke';b.kind=BRT[b.typ];
   b.val=z&&z.dtv?`${n1000(z.dtv)} ${b.typ==='lv'?'Velos':'Motorfahrzeuge'} pro Tag\nJahresmittel ${z.jahr}, Zählstelle ${z.name}`:b.typ==='rail'?'Bahnlinie Feldkirch, Buchs SG':'Keine Zählstelle an dieser Brücke';b.tag=z&&z.dtv?`gezählt, ${z.jahr}`:'Lage aus swisstopo';b.dtv=z&&z.dtv||0;b.zn=z?z.name:''});
  /* je Zählstelle nur die nächste Strassenbrücke */
  L.forEach(b=>{if(b.typ==='road'&&b.dtv&&L.some(o=>o!==b&&o.typ==='road'&&o.zn===b.zn&&o.dtv&&mD(o.P,zs.find(z=>z.name===b.zn&&z.typ==='miv')?[zs.find(z=>z.name===b.zn&&z.typ==='miv').lo,zs.find(z=>z.name===b.zn&&z.typ==='miv').la]:o.P)<mD(b.P,[zs.find(z=>z.name===b.zn&&z.typ==='miv').lo,zs.find(z=>z.name===b.zn&&z.typ==='miv').la])))b.dtv=0});
@@ -287,14 +288,16 @@ Promise.all([GEO,JOBRAW,BRIDGES,ZSD]).then(([geo,j,brs,zs])=>{const mD=(a,b)=>Ma
  /* Autos: Dichte an den Zählstellen an den gezählten Tagesverkehr angelehnt */
  const cs=geo.car.segs;zs.filter(z=>z.typ==='miv'&&z.dtv).forEach(z=>{const P=[z.lo,z.la];let best=-1,bd=120;cs.forEach((sg,i)=>{if(sg.w<2)return;for(const c of sg.c){const d=mD(c,P);if(d<bd){bd=d;best=i}}});if(best<0)return;const w=Math.max(.3,z.dtv/3000);cs.forEach(sg=>{if(sg.w>=2&&sg.c.some(c=>mD(c,P)<700)&&Math.abs(sg.v-cs[best].v)<.1)sg.w=w})});geo.car.reweight();
  const atz=zs.filter(z=>z.typ==='miv'&&z.dtv&&/Tisis|Tosters|Nofels/.test(z.name)),ats=atz.reduce((a,z)=>a+z.dtv,0);ANCH.AT=atz.map(z=>[z.lo,z.la,z.dtv/ats]);FLOW.at=atz.map(z=>z.name+' '+Math.round(z.dtv/ats*100)+' %');
+ const build=(lines,link)=>{
  /* Gewicht der Strassen nach üblicher Fahrgeschwindigkeit: Kosten in Metern bei 60 km/h */
  const TF={motorway:.55,trunk:.75,primary:1.05,secondary:1.15,tertiary:1.3,minor:1.7,service:2.6};
- const G=mkGraph(geo.busL.map(l=>({c:l.c,f:TF[l.cls]||1.5})),10),N=G.X.length,ng=j.arbeitsgemeinden.length;
+ const G=mkGraph(lines.map(l=>({c:l.c,f:TF[l.cls]||1.5})),link),N=G.X.length,ng=j.arbeitsgemeinden.length;FLOW.miss=0;
  /* nur der zusammenhängende Teil des Netzes rund um Vaduz */
  const main=new Uint8Array(N),st=[G.nearest(9.5215,47.141,1500)];if(st[0]>=0){main[st[0]]=1;while(st.length){const u=st.pop(),A=G.adj[u];for(let k=0;k<A.length;k+=2)if(!main[A[k]]){main[A[k]]=1;st.push(A[k])}}}
  const snap=(lo,la,max)=>{let best=-1,bd=max;for(let i=0;i<N;i++){if(!main[i])continue;const d=mD([G.X[i],G.Y[i]],[lo,la]);if(d<bd){bd=d;best=i}}return best};
  const dn=j.lage.map(p=>snap(p[0],p[1],1500));
- const segX=(a,b,c,d)=>{const ux=b[0]-a[0],uy=b[1]-a[1],vx=d[0]-c[0],vy=d[1]-c[1],den=ux*vy-uy*vx;if(!den)return false;const t=((c[0]-a[0])*vy-(c[1]-a[1])*vx)/den,u=((c[0]-a[0])*uy-(c[1]-a[1])*ux)/den;return t>=0&&t<=1&&u>=0&&u<=1};
+ const segP=(a,b,c,d)=>{const ux=b[0]-a[0],uy=b[1]-a[1],vx=d[0]-c[0],vy=d[1]-c[1],den=ux*vy-uy*vx;if(!den)return null;const t=((c[0]-a[0])*vy-(c[1]-a[1])*vx)/den,u=((c[0]-a[0])*uy-(c[1]-a[1])*ux)/den;return t>=0&&t<=1&&u>=0&&u<=1?[a[0]+t*ux,a[1]+t*uy]:null};
+ const crossAt=(pu,pv,P)=>geo.rseg.some(([a,c])=>{const X=segP(pu,pv,a,c);return X&&mD(X,P)<300});
  /* Quellen: [Knoten, Gruppe, Beschäftigte je Arbeitsgemeinde] */
  const src=[],add=(lo,la,g,arr,f=1)=>{const n=snap(lo,la,2500);if(n<0){FLOW.miss=(FLOW.miss||0)+arr.reduce((a,b)=>a+b,0)*f;return}src.push([n,g,arr.map(v=>v*f)])};
  j.arbeitsgemeinden.forEach((g,i)=>{const w=j.wohngemeinden[g];if(w)add(j.lage[i][0],j.lage[i][1],0,w.nach.map((v,k)=>k===i?0:v))});
@@ -302,8 +305,8 @@ Promise.all([GEO,JOBRAW,BRIDGES,ZSD]).then(([geo,j,brs,zs])=>{const mD=(a,b)=>Ma
  add(ANCH.N[0][0],ANCH.N[0][1],3,j.wohnsitz.Deutschland.nach.map((v,k)=>v+j.wohnsitz.Andere.nach[k]));
  FLOW.bridges=brs.filter(b=>b.typ==='road'&&b.dtv).sort((a,b)=>a.P[1]-b.P[1]);
  /* Kanten des Netzes, die bei der Brücke den Fluss queren */
- const eBr=new Map();FLOW.bridges.forEach((b,bi)=>{const rs=geo.rseg.filter(([a,c])=>mD(a,b.P)<260||mD(c,b.P)<260);b.edges=0;for(let u=0;u<N;u++){const pu=[G.X[u],G.Y[u]];if(mD(pu,b.P)>900)continue;const A=G.adj[u];for(let k=0;k<A.length;k+=2){const v=A[k];if(v<u)continue;const pv=[G.X[v],G.Y[v]];if(rs.some(([a,c])=>segX(pu,pv,a,c))){eBr.set(u*N+v,bi);b.edges++}}}});
- FLOW.bridges.forEach(b=>{b.segs=[];cs.forEach((sg,i)=>{if(sg.c.some(c=>mD(c,b.P)<70))b.segs.push(i)})});
+ const eBr=new Map();FLOW.bridges.forEach((b,bi)=>{b.edges=0;for(let u=0;u<N;u++){const pu=[G.X[u],G.Y[u]];if(mD(pu,b.P)>900)continue;const A=G.adj[u];for(let k=0;k<A.length;k+=2){const v=A[k];if(v<u)continue;if(crossAt(pu,[G.X[v],G.Y[v]],b.P)){eBr.set(u*N+v,bi);b.edges++}}}});
+ FLOW.bridges.forEach(b=>{b.segs=[];cs.forEach((sg,i)=>{if(mD(sg.c[0],b.P)>2500)return;for(let q=1;q<sg.c.length;q++)if(crossAt(sg.c[q-1],sg.c[q],b.P)){b.segs.push(i);break}})});
  const dist=new Float64Array(N),prev=new Int32Array(N);
  const tree=(t,banB)=>{dist.fill(Infinity);prev.fill(-1);if(t<0)return;dist[t]=0;const H=[[0,t]];
   const push=e=>{H.push(e);let i=H.length-1;while(i){const q=(i-1)>>1;if(H[q][0]<=H[i][0])break;[H[q],H[i]]=[H[i],H[q]];i=q}};
@@ -315,7 +318,11 @@ Promise.all([GEO,JOBRAW,BRIDGES,ZSD]).then(([geo,j,brs,zs])=>{const mD=(a,b)=>Ma
   return{edges,loads,pm,lost,tot}};
  FLOW.update=()=>{FLOW.res=FLOW.run();if(!FLOW.closed.size)FLOW.base=FLOW.res;const bl=new Set();FLOW.bridges.forEach(b=>{if(FLOW.closed.has(b.id))b.segs.forEach(i=>bl.add(i))});geo.car.blocked.clear();bl.forEach(i=>geo.car.blocked.add(i));geo.car.reweight();SIM.cars.forEach(a=>{if(bl.has(a.i))Object.assign(a,spawn(a.net))});FLOW.cbs.forEach(f=>f(FLOW.res));testRender()};
  FLOW.toggle=id=>{if(!FLOW.bridges.some(b=>b.id===id))return;FLOW.closed.has(id)?FLOW.closed.delete(id):FLOW.closed.add(id);FLOW.update()};
- FLOW.ready=true;FLOW.update()}).catch(e=>{console.error(e)});
+ FLOW.ready=true;const cl=[...FLOW.closed];FLOW.closed.clear();FLOW.update();if(cl.length){cl.forEach(x=>FLOW.closed.add(x));FLOW.update()}};
+ build(geo.busL,10);
+ /* zweiter Durchgang mit den Strassen in voller Auflösung entlang des Rheins: erst dort sind die Autobahnanschlüsse enthalten */
+ geo.rail14.then(R=>{if(!R||R.road.length<200)return;const out=[];geo.busL.forEach(l=>{let run=[];l.c.forEach(p=>{if(inScan(p)){if(run.length){run.push(p);if(run.length>1)out.push({c:run,cls:l.cls})}run=[]}else run.push(p)});if(run.length>1)out.push({c:run,cls:l.cls})});
+  FLOW.z14=R.road.length;build(dens(R.road.concat(out).map(l=>({c:l.c,f:1,cls:l.cls})),12).map((l,i)=>({c:l.c,cls:(i<R.road.length?R.road[i]:out[i-R.road.length]).cls})),25)})}).catch(e=>{console.error(e)});
 const sumA=a=>a[0]+a[1]+a[2]+a[3];
 const testRender=()=>{const box=document.getElementById('tlist'),sm=document.getElementById('tsum');if(!box||!FLOW.res||!FLOW.base)return;box.replaceChildren();
  [...FLOW.bridges].reverse().forEach((b,ri)=>{const bi=FLOW.bridges.length-1-ri,cl=FLOW.closed.has(b.id),l0=sumA(FLOW.base.loads[bi]),l1=cl?0:sumA(FLOW.res.loads[bi]),d1=l0?Math.round(b.dtv*l1/l0/10)*10:b.dtv,row=document.createElement('div');row.className='brow';
@@ -417,7 +424,7 @@ Promise.all([GEO,new Promise(r=>OEV.onReady(r))]).then(async([geo])=>{const BG=m
  for(const[k,isRail]of pairs){if(isRail)routeRail(k);else{const[a,b]=k.split('-').map(Number),G=BG,A=OEV.stops[a],B=OEV.stops[b],path=G.route(G.nearest(A[1],A[2]),G.nearest(B[1],B[2]));
   if(path){const g=mkSeg([[A[1],A[2]],...path.map(i=>[G.X[i],G.Y[i]]),[B[1],B[2]]]),dir=Math.hypot((B[1]-A[1])*75800,(B[2]-A[2])*111200);if(g.L<dir*3+800)OEV.seg.set(k,g)}}
   if(++n%30===0)await new Promise(r=>setTimeout(r))}
- geo.rail14.then(async L=>{if(!L)return;RG=mkGraph(dens(L,6),8);let ok=0,all=0;for(const[k,isRail]of pairs){if(!isRail)continue;all++;OEV.seg.delete(k);if(routeRail(k))ok++;await new Promise(r=>setTimeout(r))}OEV.rail14=ok+'/'+all;OEV.gcbs.forEach(f=>f())});
+ geo.rail14.then(async R=>{if(!R)return;const L=R.rail;RG=mkGraph(dens(L,6),8);let ok=0,all=0;for(const[k,isRail]of pairs){if(!isRail)continue;all++;OEV.seg.delete(k);if(routeRail(k))ok++;await new Promise(r=>setTimeout(r))}OEV.rail14=ok+'/'+all;OEV.gcbs.forEach(f=>f())});
  OEV.routed=OEV.seg.size;OEV.pairs=pairs.size;OEV.geomReady=true;OEV.gcbs.forEach(f=>f())}).catch(()=>{});
 /* Pixelwolken wie im Video: kleine Leinwand, unscharf, dann grob gerastert */
 const cloudCanvas=seed=>{let r=seed*9301+49297;const rnd=()=>(r=(r*9301+49297)%233280)/233280;const w=40,h=18,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
