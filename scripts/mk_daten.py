@@ -53,7 +53,7 @@ D=[
    ('Inhalt','Feste Zählstellen Velo und motorisierter Individualverkehr, Monats- und Quartalssummen'),('Aktualisierung','laufend'),
    ('Nutzung','Freie Nutzung, Quellenangabe ist Pflicht, '+L('https://opendata.swiss/de/terms-of-use#terms_by','Bedingungen')),('Abgeleitete Datei',L('daten/zaehlstellen.json','daten/zaehlstellen.json')+', 34 Zählstellen MIV und 30 Zählstellen Velo, Koordinaten von LV95 nach WGS84 umgerechnet, DTV und DWV als Mittel der Monatswerte 2024'),('Datenstand','Monatswerte Januar 2023 bis Juni 2025, Abruf 12.12.2026'),('Stand in der Karte','Lage und Jahresmittel aller Zählstellen. Die Rheinbrücken zeigen den Wert der nächsten Zählstelle. Die Simulation der Autos und Velos ist noch nicht auf diese Werte abgestimmt.')],
   q='Amt für Tiefbau und Geoinformation, Liechtenstein'),
- dict(id='jaw',grp='Auto und Velo',st='vorgesehen',t='Jahresauswertungen MIV und Radverkehr',pub='Amt für Hochbau und Raumplanung',
+ dict(id='jaw',grp='Auto und Velo',st='verwendet',t='Jahresauswertungen MIV und Radverkehr',pub='Amt für Hochbau und Raumplanung',
   rows=[('Übersichtsseite',L('https://www.llv.li/de/landesverwaltung/amt-fuer-hochbau-und-raumplanung/verkehrsplanung/grundlagen-und-daten','LLV, Verkehrsplanung, Grundlagen und Daten')),
    ('MIV 2025 Detail',L('https://www.llv.li/serviceportal2/amtsstellen/amt-fuer-hochbau-und-raumplanung/miv-jahresauswertung-2025-detail-.pdf','miv-jahresauswertung-2025-detail-.pdf')),
    ('MIV 2024',L('https://www.llv.li/serviceportal2/amtsstellen/amt-fuer-hochbau-und-raumplanung/miv-jahresauswertung-2024.pdf','miv-jahresauswertung-2024.pdf')),
@@ -61,7 +61,7 @@ D=[
    ('Radverkehr 2025',L('https://www.llv.li/serviceportal2/amtsstellen/amt-fuer-hochbau-und-raumplanung/radverkehr-jahresauswertung-2025.pdf','radverkehr-jahresauswertung-2025.pdf')),
    ('Radverkehr 2024',L('https://www.llv.li/serviceportal2/amtsstellen/amt-fuer-hochbau-und-raumplanung/radverkehr-jahresauswertung-2024.pdf','radverkehr-jahresauswertung-2024.pdf')),
    ('Ältere Jahre','DTV 2016 bis 2021 und Detailauswertungen ab 2020 auf der Übersichtsseite'),('Format','PDF'),('Nutzung','Keine Lizenz angegeben'),
-   ('Stand in der Karte','Noch nicht eingebunden. Der Tagesverlauf der Autos ist eine Annahme.')],
+   ('Abgeleitete Datei',L('daten/zaehlstellen.json','daten/zaehlstellen.json')+', je Zählstelle DTV, DWV, Schwerverkehrsanteil, Tagesganglinie und Jahreswerte 2021 bis 2025, aus dem Text der PDF gelesen'),('Stand in der Karte','MIV 2025 Detail und Radverkehr 2025: Werte und Diagramme in der Kachel jeder Zählstelle, Tagesverlauf und Anzahl der simulierten Autos. Die Diagramme sind aus den Zahlen neu gezeichnet. Die Seiten der PDF sind verlinkt, nicht eingebettet, weil keine Lizenz angegeben ist.')],
   q='Amt für Hochbau und Raumplanung, Liechtenstein'),
  dict(id='fzb',grp='Auto und Velo',st='vorgesehen',t='Fahrzeugbestand 30. Juni 2025',pub='Amt für Statistik Liechtenstein',
   rows=[('Publikation',L('https://www.statistikportal.li/de/publikation/fahrzeugbestand-30-juni-2025/2025/01/v-1/p32592')),
@@ -76,14 +76,18 @@ D=[
    ('Erscheinungsdatum','29.09.2025, Stichtag 31.12.2024'),('Kennzahlen','24\'943 Zupendelnde, 57.4 % der Beschäftigten. Aus der Schweiz 61.2 %, aus Österreich 34.6 %'),
    ('Nutzung','CC BY 4.0'),('Stand in der Karte','Arbeitsplätze: Ring je Arbeitsgemeinde nach Wohnsitz. Bereich Arbeit: Diagramm Wohnsitz und Arbeitsgemeinde. Arbeitswege: alle Zahlen der Tabellen 1.14 und 3.1, auf das Strassennetz gelegt.')],
   q='Amt für Statistik Liechtenstein, Beschäftigung 2024, CC BY 4.0'),
- dict(id='umfrage',grp='Pendler',st='nicht verwendet',t='Mobilität und Verkehr, Umfrage 2020',pub='Amt für Hochbau und Raumplanung',
+ dict(id='umfrage',grp='Pendler',st='teilweise verwendet',t='Mobilität und Verkehr, Umfrage 2020',pub='Amt für Hochbau und Raumplanung',
   rows=[('Download PDF',L('https://www.llv.li/serviceportal2/amtsstellen/amt-fuer-hochbau-und-raumplanung/mobilitat-und-verkehr-das-ergebnis-einer-mehrstufigen-umfrage-2020.pdf','mobilitat-und-verkehr-das-ergebnis-einer-mehrstufigen-umfrage-2020.pdf')),
-   ('Inhalt','Ergebnis einer mehrstufigen Umfrage zu Mobilität und Verkehr'),('Nutzung','Keine Lizenz angegeben')],
+   ('Inhalt','Ergebnis einer mehrstufigen Umfrage zu Mobilität und Verkehr, Befragung 2019'),('Stand in der Karte','Verkehrsmittel auf dem Arbeitsweg, in der Kachel beim Klick auf ein Auto'),('Nutzung','Keine Lizenz angegeben')],
   q='Amt für Hochbau und Raumplanung, Liechtenstein'),
 ]
-SIM=[('Autos','Simulation auf dem Strassennetz von swisstopo. Spitzenstunde 2\'400 Autos im Kartenausschnitt, Tagesverlauf angenommen, Samstag 80 %, Sonntag 60 %. Keine echten Positionen. Im Umkreis der Zählstellen ist die Dichte an den gezählten Tagesverkehr 2024 angelehnt.'),
- ('Velos','Simulation wie Autos, Spitzenstunde 220 Velos, nachts 30 %.'),
- ('Arbeitswege','Zahl der Beschäftigten je Wohnort und Arbeitsgemeinde aus Beschäftigung 2024, Tabellen 1.14 und 3.1. Der Weg ist geschätzt: schnellste Strecke auf dem Strassennetz bei üblicher Geschwindigkeit je Strassentyp, alle Verkehrsmittel zusammen. Wohnorte im Ausland sind an Punkten am Kartenrand gebündelt (Buchs, Sevelen, Trübbach, Haag, Gams, Sargans, Sennwald). Aufteilung innerhalb Werdenberg nach Einwohnerzahl angenommen. Wege aus Österreich beginnen an den Grenzübergängen Schaanwald, Mauren und Schellenberg, aufgeteilt nach dem gezählten Tagesverkehr 2024, weil die Kartendaten in Österreich keine Strassen enthalten. Wege innerhalb derselben Gemeinde sind nicht dargestellt.'),
+SIM=[('Autos, Anzahl','Die Punkte sind simuliert, ihre Anzahl ist berechnet. Grundlage ist die Grundgleichung des Verkehrsflusses: Verkehrsstärke q = Verkehrsdichte k mal Geschwindigkeit v (Greenshields 1935, Lighthill und Whitham 1955). Daraus folgt für jeden Strassenabschnitt: Fahrzeuge gleichzeitig auf dem Abschnitt = Fahrzeuge pro Stunde mal Länge durch Geschwindigkeit. Die Karte summiert das über alle Abschnitte im Ausschnitt.'),
+ ('Autos, Verkehrsstärke','Fahrzeuge pro Stunde = Werktagsverkehr (DWV 2025) mal Anteil der Stunde am Tag. Strassen im Umkreis von 700 m um eine Zählstelle erhalten den gezählten Wert. Strassen ohne Zählstelle erhalten den Median der Zählstellen desselben Strassentyps. Gibt es für einen Typ weniger als drei Zählstellen, gilt eine Annahme: Autobahn 25\'000, Autostrasse 12\'000, Hauptstrasse 9\'000, Verbindungsstrasse 5\'000, Sammelstrasse 2\'500, Quartierstrasse 300 Fahrzeuge pro Werktag.'),
+ ('Autos, Tagesverlauf','Mittel der Tagesganglinien 2025 aller 34 Zählstellen für Motorfahrzeuge, gewichtet nach Verkehrsmenge. Spitze zwischen 17 und 18 Uhr mit 8.9 % des Werktagsverkehrs, Morgenspitze zwischen 7 und 8 Uhr mit 8.3 %. Samstag und Sonntag: 58 % eines Werktags, berechnet aus dem Verhältnis von DTV zu DWV über alle Zählstellen. Die Aufteilung auf Samstag und Sonntag ist nicht erfasst.'),
+ ('Autos, Annahmen und Grenzen','Geschwindigkeit je Strassentyp angenommen: Autobahn 108, Autostrasse 79, Hauptstrasse 50, Verbindungsstrasse 47, Sammelstrasse 40, Quartierstrasse 29 km/h. Jeder Punkt startet zufällig, gewichtet nach der Zahl der Fahrzeuge je Abschnitt, fährt an Kreuzungen zufällig weiter und wird nach 50 bis 160 Sekunden neu gesetzt. Einzelne Fahrten, Ampeln und Stau sind nicht abgebildet. Die Position eines Punkts ist keine Messung.'),
+ ('Autos, Besetzung','Im Mittel 1.5 Personen pro Auto (Schweiz, Mikrozensus Mobilität und Verkehr 2021, BFS und ARE). Für Liechtenstein liegt kein eigener Wert vor. Arbeitsweg laut Umfrage 2019: Erwerbstätige mit Wohnsitz in Liechtenstein 66 % allein im Auto, 3 % Fahrgemeinschaft, 11 % Bus und Bahn, 9 % Velo, 8 % zu Fuss. Zupendelnde 70 % allein im Auto, 6 % Fahrgemeinschaft, 14 % Bus und Bahn, 7 % Velo. Es sind Mittelwerte selbst geschätzter Anteile, keine gezählten Fahrten.'),
+ ('Velos','Simulation wie Autos, Spitzenstunde 220 Velos, nachts 30 %. Nicht aus den Zählwerten berechnet.'),
+ ('Arbeitswege','Zahl der Beschäftigten je Wohnort und Arbeitsgemeinde aus Beschäftigung 2024, Tabellen 1.14 und 3.1. Der Weg ist geschätzt: schnellste Strecke auf dem Strassennetz bei üblicher Geschwindigkeit je Strassentyp, alle Verkehrsmittel zusammen. Das Verfahren ist eine Bestweg-Umlegung (alles oder nichts, Ortúzar und Willumsen 2011) mit dem Kürzeste-Wege-Algorithmus von Dijkstra (1959). Wohnorte im Ausland sind an Punkten am Kartenrand gebündelt (Buchs, Sevelen, Trübbach, Haag, Gams, Sargans, Sennwald). Aufteilung innerhalb Werdenberg nach Einwohnerzahl angenommen. Wege aus Österreich beginnen an den Grenzübergängen Schaanwald, Mauren und Schellenberg, aufgeteilt nach dem gezählten Tagesverkehr 2024, weil die Kartendaten in Österreich keine Strassen enthalten. Wege innerhalb derselben Gemeinde sind nicht dargestellt.'),
  ('Busverlauf','Weg zwischen zwei Haltestellen im Browser über das Strassennetz von swisstopo berechnet. Wenn kein plausibler Weg gefunden wird, gerade Linie.'),
  ('Bahnverlauf','Gleise aus den Kartendaten von swisstopo in voller Auflösung, Schweiz und Liechtenstein. In Österreich enthalten diese Daten kein Gleis, dort gerade Linie ab der Grenze.')]
 FILES=[('daten/haltestellen.geojson','Haltestellen','GeoJSON, 406 Punkte, WGS84, Name pro Haltestelle'),
@@ -142,6 +146,14 @@ footer{{color:var(--mute);font-size:14px;padding:30px 0 50px}}
 {cards}
 <h2 id="simulation">Simulationen und Annahmen</h2>
 <article class="card"><p class="pub">Diese Teile der Karte sind keine Messdaten.</p><div class="tw"><table>{sim}</table></div></article>
+<h2 id="literatur">Literatur zur Berechnung</h2>
+<article class="card"><div class="tw"><table>
+<tr><th>Verkehrsfluss</th><td>Greenshields, B. D. (1935). A study of traffic capacity. Highway Research Board Proceedings, 14, 448–477.</td></tr>
+<tr><th>Verkehrsfluss</th><td>Lighthill, M. J., und Whitham, G. B. (1955). On kinematic waves II: A theory of traffic flow on long crowded roads. Proceedings of the Royal Society A, 229, 317–345.</td></tr>
+<tr><th>Umlegung</th><td>Ortúzar, J. de D., und Willumsen, L. G. (2011). Modelling Transport (4. Auflage). Wiley.</td></tr>
+<tr><th>Kürzeste Wege</th><td>Dijkstra, E. W. (1959). A note on two problems in connexion with graphs. Numerische Mathematik, 1, 269–271.</td></tr>
+<tr><th>Besetzung</th><td>Bundesamt für Statistik und Bundesamt für Raumentwicklung (2023). Mobilitätsverhalten der Bevölkerung. Ergebnisse des Mikrozensus Mobilität und Verkehr 2021. <a href="https://www.are.admin.ch/dam/are/de/dokumente/verkehr/dokumente/mikrozensus/mzmv-infografik2021.pdf.download.pdf/Infografik%20MZMV%202021%20DE.pdf">Infografik</a></td></tr>
+</table></div></article>
 <h2 id="dateien">Abgeleitete Dateien</h2>
 <article class="card"><p class="pub">Aus dem Fahrplan 2027 erzeugt, für die Übernahme in eine andere Karte. Quellenangabe: Fahrplan 2027, Geschäftsstelle SKI, opentransportdata.swiss.</p><div class="tw"><table>{files}</table></div></article>
 </main><footer class="wrap">Stand 13.12.2026. Verkehrskarte Liechtenstein, Prototyp.</footer>
