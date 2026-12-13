@@ -81,11 +81,12 @@ D=[
    ('Inhalt','Ergebnis einer mehrstufigen Umfrage zu Mobilität und Verkehr'),('Nutzung','Keine Lizenz angegeben')],
   q='Amt für Hochbau und Raumplanung, Liechtenstein'),
 ]
-SIM=[('Autos','Simulation auf dem Strassennetz von swisstopo. Spitzenstunde 2\'400 Autos im Kartenausschnitt, Tagesverlauf angenommen, Samstag 80 %, Sonntag 60 %. Keine echten Positionen.'),
+SIM=[('Autos','Simulation auf dem Strassennetz von swisstopo. Spitzenstunde 2\'400 Autos im Kartenausschnitt, Tagesverlauf angenommen, Samstag 80 %, Sonntag 60 %. Keine echten Positionen. Im Umkreis der Zählstellen ist die Dichte an den gezählten Tagesverkehr 2024 angelehnt.'),
  ('Velos','Simulation wie Autos, Spitzenstunde 220 Velos, nachts 30 %.'),
- ('Zählstellen-Säulen','7 Standorte mit Beispielwerten in Fahrzeugen pro Tag.'),
- ('Pendlerströme','7 Ströme über Rheinbrücken und Zollübergänge. Summen pro Land aus Beschäftigung 2024, Aufteilung auf Übergänge Beispiel.'),
- ('Busverlauf','Weg zwischen zwei Haltestellen im Browser über das Strassennetz von swisstopo berechnet. Wenn kein plausibler Weg gefunden wird, gerade Linie.')]
+ ('Arbeitswege','Zahl der Beschäftigten je Wohnort und Arbeitsgemeinde aus Beschäftigung 2024, Tabellen 1.14 und 3.1. Der Weg ist geschätzt: kürzeste Strecke auf dem Strassennetz, alle Verkehrsmittel zusammen. Wohnorte im Ausland sind an Punkten am Kartenrand gebündelt (Buchs, Sevelen, Trübbach, Haag, Gams, Sargans, Sennwald, Feldkirch, Nofels). Aufteilung innerhalb Werdenberg und Bezirk Feldkirch nach Einwohnerzahl angenommen. Wege innerhalb derselben Gemeinde sind nicht dargestellt.'),
+ ('Test, Brücke sperren','Die Arbeitswege werden ohne die gesperrte Brücke neu auf die kürzeste Strecke gelegt. Tagesverkehr je Brücke: gezählter Wert 2024 mal Veränderung der Arbeitswege. Keine Aussage zu Stau, Fahrzeit oder Ausweichen auf andere Verkehrsmittel.'),
+ ('Busverlauf','Weg zwischen zwei Haltestellen im Browser über das Strassennetz von swisstopo berechnet. Wenn kein plausibler Weg gefunden wird, gerade Linie.'),
+ ('Bahnverlauf','Gleise aus den Kartendaten von swisstopo in voller Auflösung, Schweiz und Liechtenstein. In Österreich enthalten diese Daten kein Gleis, dort gerade Linie ab der Grenze.')]
 FILES=[('daten/haltestellen.geojson','Haltestellen','GeoJSON, 406 Punkte, WGS84, Name pro Haltestelle'),
  ('daten/linien.geojson','Linienverläufe','GeoJSON, 164 Verläufe, WGS84, Attribute linie, art, von, nach, haltestellen. Gerade von Haltestelle zu Haltestelle'),
  ('daten/linien_fahrten.csv','Fahrten pro Linie','CSV, 38 Linien, Anzahl Fahrten Werktag, Samstag, Sonntag'),
