@@ -680,7 +680,7 @@ const initKarte=async()=>{
  map.addLayer({id:'job',type:'symbol',source:'jobp',filter:['==',['get','i'],UIS.jobSel],layout:{...SYM,'icon-image':['concat','job-',['to-string',['get','i']]],'icon-pitch-alignment':'map','icon-rotation-alignment':'map','icon-size':['interpolate',['exponential',1.7],['zoom'],10,.42,12,.9,14,2.6]}});
  map.addLayer({id:'br-pulse',type:'circle',source:'brp',filter:['==',['get','typ'],'road'],paint:{'circle-radius':14,'circle-color':'#ffd21f','circle-opacity':0,'circle-stroke-color':'#1e2029','circle-stroke-width':2,'circle-stroke-opacity':0}},'br-ic');
  map.addLayer({id:'veh3d',type:'fill-extrusion',source:'veh3d',paint:{'fill-extrusion-color':['get','col'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':1}});
- map.addLayer({id:'veh',type:'symbol',source:'veh',layout:{...SYM,'icon-anchor':'bottom','icon-offset':['interpolate',['linear'],['zoom'],11,['literal',[0,-9]],14.5,['literal',[0,-22]]],'icon-image':['concat','v-',['get','type'],'-',['get','line'],'-',['to-string',['get','dc']]],'icon-size':['interpolate',['linear'],['zoom'],10,.58,14,1.05]}});
+ map.addLayer({id:'veh',type:'symbol',source:'veh',layout:{...SYM,'icon-anchor':'bottom','icon-offset':['interpolate',['linear'],['zoom'],11,['literal',[0,-5]],14.5,['literal',[0,-22]]],'icon-image':['concat','v-',['get','type'],'-',['get','line'],'-',['to-string',['get','dc']]],'icon-size':['interpolate',['linear'],['zoom'],10,.45,12,.62,14.5,1.05]}});
  OEV.onReady(()=>{const seen=new Set();OEV.pats.forEach(p=>{const k=p.kind+'-'+p.line;if(seen.has(k))return;seen.add(k);[0,1,2].forEach(dc=>{const c=badge(p.line,p.kind,dc),id='v-'+k+'-'+dc;if(!map.hasImage(id))map.addImage(id,c.getContext('2d').getImageData(0,0,c.width,c.height),{pixelRatio:2})})})});
  ZSD.then(L=>map.getSource('zs').setData(fc(L.map(z=>pt([z.lo,z.la],{nr:z.nr,typ:z.typ,name:z.name,dtv:z.dtv||0,dwv:z.dwv||0,jahr:z.jahr||0,monate:z.monate||0,r1:z.r1,r2:z.r2})))));
  let BRL=[];const brData=()=>{const pr=b=>({typ:FLOW.closed.has(b.id)?'zu':b.typ,id:b.id,name:b.name,kind:b.kind,val:b.val,tag:b.tag});map.getSource('br').setData(fc(BRL.map(b=>line(b.c,pr(b)))));map.getSource('brp').setData(fc(BRL.map(b=>pt(b.P,pr(b)))))};
@@ -711,7 +711,7 @@ const initKarte=async()=>{
   const vs=oevNow(),vp=v=>({type:v.kind,kind:v.kind,line:v.line,hs:v.hs,next:v.next,nextT:v.nextT,rt:v.rt,dly:v.dly,dc:v.dc});map.getSource('veh').setData(fc(vs.map(v=>pt([v.lo,v.la],vp(v)))));
   /* Modelle: gedrehte Quader in Fahrtrichtung, Grösse folgt dem Zoom, damit sie in jeder Ansicht etwa gleich gross erscheinen */
   const mpp=Math.max(.75,40075016*Math.cos(47.15*Math.PI/180)/(512*Math.pow(2,map.getZoom()))),f3=[];
-  const zf=Math.max(0,Math.min(1,(map.getZoom()-11.2)/3.3)),bl=17+27*zf;
+  const zf=Math.max(0,Math.min(1,(map.getZoom()-11)/3.8)),bl=9+35*zf;
   vs.forEach(v=>{const P=VPART[v.kind]||VPART.bus,L=(v.kind==='rail'?2.2:1)*bl*mpp,W=bl*.32*mpp,sn=Math.sin(v.hd),cs=Math.cos(v.hd),q=(a,b)=>[v.lo+(a*sn+b*cs)/75800,v.la+(a*cs-b*sn)/111200],pr=vp(v);
    P.forEach(([col,b,h,lf,wf])=>{const l=L*lf/2,w=W*wf/2;f3.push({type:'Feature',properties:{...pr,col,b:b*mpp*bl/25,h:h*mpp*bl/25},geometry:{type:'Polygon',coordinates:[[q(l,w),q(l,-w),q(-l,-w),q(-l,w),q(l,w)]]}})})});
   map.getSource('veh3d').setData(fc(f3));
