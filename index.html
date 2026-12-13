@@ -336,6 +336,12 @@ Promise.all([GEO,JOBRAW,BRIDGES,ZSD]).then(([geo,j,brs,zs])=>{const mD=(a,b)=>Ma
  /* zweiter Durchgang mit den Strassen in voller Auflösung entlang des Rheins: erst dort sind die Autobahnanschlüsse enthalten */
  geo.rail14.then(R=>{if(!R||R.road.length<200)return;const out=[];geo.busL.forEach(l=>{let run=[];l.c.forEach(p=>{if(inScan(p)){if(run.length){run.push(p);if(run.length>1)out.push({c:run,cls:l.cls})}run=[]}else run.push(p)});if(run.length>1)out.push({c:run,cls:l.cls})});
   FLOW.z14=R.road.length;build(dens(R.road.concat(out).map(l=>({c:l.c,f:1,cls:l.cls})),12).map((l,i)=>({c:l.c,cls:(i<R.road.length?R.road[i]:out[i-R.road.length]).cls})),25,R.bord);FLOW.bord=R.bord.length})}).catch(e=>{console.error(e)});
+const spawn=net=>{let i=net.pick();for(let k=0;k<8&&net.blocked.has(i);k++)i=net.pick();const s=net.segs[i];return{net,i,dir:Math.random()<.5?1:-1,pos:Math.random()*s.L,v:s.v*(.75+Math.random()*.5),lo:s.c[0][0],la:s.c[0][1]}};
+const advance=(a,dt)=>{let s=a.net.segs[a.i];a.pos+=a.dir*a.v*dt;
+ for(let g=0;(a.pos>s.L||a.pos<0)&&g<5;g++){const atEnd=a.pos>s.L,over=atEnd?a.pos-s.L:-a.pos,p=atEnd?s.c[s.c.length-1]:s.c[0],cand=a.net.near(p,a.i);
+  if(!cand.length||g===4){Object.assign(a,spawn(a.net));s=a.net.segs[a.i];break}
+  const[j,e]=cand[Math.floor(Math.random()*cand.length)];a.i=j;s=a.net.segs[j];a.dir=e?-1:1;a.pos=Math.min(s.L,Math.max(0,e?s.L-over:over));a.v=s.v*(.75+Math.random()*.5)}
+ const c=s.c,cum=s.cum;let lo=0,hi=cum.length-1;while(lo<hi-1){const m=(lo+hi)>>1;if(cum[m]<=a.pos)lo=m;else hi=m}const f=Math.min(1,Math.max(0,(a.pos-cum[lo])/((cum[hi]-cum[lo])||1)));a.lo=c[lo][0]+(c[hi][0]-c[lo][0])*f;a.la=c[lo][1]+(c[hi][1]-c[lo][1])*f};
 /* Typischer Tagesverlauf Werktag in Prozent des Tagesverkehrs pro Stunde (Annahme, bis die Jahresauswertung MIV eingelesen ist) */
 const HC=[0.9,0.6,0.4,0.4,0.7,1.9,4.6,7.6,6.9,5.6,5.4,5.7,6.0,5.8,5.9,6.5,7.7,8.4,6.7,4.7,3.5,2.7,2.0,1.4],HMAX=8.4,PEAK_CARS=2400,PEAK_BIKES=220;
 const nowZH=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit',weekday:'short',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return{h:+p.hour,m:+p.minute,wd:p.weekday}};
@@ -618,8 +624,8 @@ const initKarte=async()=>{
  map.addSource('night',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[8,46],[11,46],[11,48],[8,48],[8,46]]]}}});
  map.addLayer({id:'night',type:'fill',source:'night',paint:{'fill-color':'#100e38','fill-opacity':0}});
  if(map.getSource('base_v1.0.0'))map.addLayer({id:'bld3d',type:'fill-extrusion',source:'base_v1.0.0','source-layer':'building',minzoom:12.5,paint:{'fill-extrusion-color':'#e4e1f3','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':['interpolate',['linear'],['zoom'],12.5,0,13.5,.9]}});
- const zx=(p,o)=>['interpolate',['exponential',1.6],['zoom'],10,o?['*',['get',p],.0009]:['max',.8,['*',['get',p],.0009]],13,o?['*',['get',p],.003]:['max',1,['*',['get',p],.003]],15,o?['*',['get',p],.006]:['max',1.4,['*',['get',p],.006]]];
- map.addLayer({id:'pend-bg',type:'line',source:'pend',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['exponential',1.6],['zoom'],10,['+',2,['*',['get','wt'],.0009]],13,['+',3,['*',['get','wt'],.003]],15,['+',4,['*',['get','wt'],.006]]],'line-opacity':.85}});
+ const zx=(p,o)=>['interpolate',['exponential',1.6],['zoom'],10,o?['*',['get',p],.0009]:['max',.8,['*',['get',p],.0009]],13,o?['*',['get',p],.003]:['max',1,['*',['get',p],.003]],15,o?['*',['get',p],.0042]:['max',1.4,['*',['get',p],.0042]]];
+ map.addLayer({id:'pend-bg',type:'line',source:'pend',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['exponential',1.6],['zoom'],10,['+',2,['*',['get','wt'],.0009]],13,['+',3,['*',['get','wt'],.003]],15,['+',4,['*',['get','wt'],.0042]]],'line-opacity':.85}});
  [0,1,2,3].forEach(g=>map.addLayer({id:'pend-'+g,type:'line',source:'pend',filter:['>=',['get','w'+g],25],layout:{'line-cap':'butt','line-join':'round'},paint:{'line-color':JOBC[g][1],'line-width':zx('w'+g),'line-offset':zx('o'+g,1),'line-opacity':.92}}));
  FLOW.on(res=>map.getSource('pend').setData(fc(res.edges.map(e=>{const t=e.w[0]+e.w[1]+e.w[2]+e.w[3];let acc=-t/2;const p={w0:e.w[0],w1:e.w[1],w2:e.w[2],w3:e.w[3],wt:t};for(let g=0;g<4;g++){p['o'+g]=acc+e.w[g]/2;acc+=e.w[g]}return line(e.c,p)}))));
  map.addLayer({id:'bus-lines',type:'line',source:'lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#8fb51a','line-width':['interpolate',['linear'],['zoom'],10,1.4,14,3.2],'line-opacity':.85}});
@@ -643,7 +649,7 @@ const initKarte=async()=>{
  map.addLayer({id:'job',type:'symbol',source:'jobp',layout:{...SYM,'icon-image':['concat','job-',['to-string',['get','i']]],'icon-pitch-alignment':'map','icon-rotation-alignment':'map','icon-size':['interpolate',['exponential',1.7],['zoom'],10,.42,12,.9,14,2.6]}});
  map.addLayer({id:'br-pulse',type:'circle',source:'brp',filter:['==',['get','typ'],'road'],paint:{'circle-radius':14,'circle-color':'#ffd21f','circle-opacity':0,'circle-stroke-color':'#1e2029','circle-stroke-width':2,'circle-stroke-opacity':0}},'br-ic');
  map.addLayer({id:'veh3d',type:'fill-extrusion',source:'veh3d',paint:{'fill-extrusion-color':['get','col'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':1}});
- map.addLayer({id:'veh',type:'symbol',source:'veh',layout:{...SYM,'icon-anchor':'bottom','icon-offset':[0,-11],'icon-image':['concat','v-',['get','type'],'-',['get','line'],'-',['to-string',['get','dc']]],'icon-size':['interpolate',['linear'],['zoom'],10,.62,14,1.05]}});
+ map.addLayer({id:'veh',type:'symbol',source:'veh',layout:{...SYM,'icon-anchor':'bottom','icon-offset':[0,-16],'icon-image':['concat','v-',['get','type'],'-',['get','line'],'-',['to-string',['get','dc']]],'icon-size':['interpolate',['linear'],['zoom'],10,.62,14,1.05]}});
  OEV.onReady(()=>{const seen=new Set();OEV.pats.forEach(p=>{const k=p.kind+'-'+p.line;if(seen.has(k))return;seen.add(k);[0,1,2].forEach(dc=>{const c=badge(p.line,p.kind,dc),id='v-'+k+'-'+dc;if(!map.hasImage(id))map.addImage(id,c.getContext('2d').getImageData(0,0,c.width,c.height),{pixelRatio:2})})})});
  ZSD.then(L=>map.getSource('zs').setData(fc(L.map(z=>pt([z.lo,z.la],{typ:z.typ,name:z.name,dtv:z.dtv||0,dwv:z.dwv||0,jahr:z.jahr||0,monate:z.monate||0,r1:z.r1,r2:z.r2})))));
  let BRL=[];const brData=()=>{const pr=b=>({typ:FLOW.closed.has(b.id)?'zu':b.typ,id:b.id,name:b.name,kind:b.kind,val:b.val,tag:b.tag});map.getSource('br').setData(fc(BRL.map(b=>line(b.c,pr(b)))));map.getSource('brp').setData(fc(BRL.map(b=>pt(b.P,pr(b)))))};
@@ -674,8 +680,8 @@ const initKarte=async()=>{
   const vs=oevNow(),vp=v=>({type:v.kind,kind:v.kind,line:v.line,hs:v.hs,next:v.next,nextT:v.nextT,rt:v.rt,dly:v.dly,dc:v.dc});map.getSource('veh').setData(fc(vs.map(v=>pt([v.lo,v.la],vp(v)))));
   /* Modelle: gedrehte Quader in Fahrtrichtung, Grösse folgt dem Zoom, damit sie in jeder Ansicht etwa gleich gross erscheinen */
   const mpp=Math.max(.75,40075016*Math.cos(47.15*Math.PI/180)/(512*Math.pow(2,map.getZoom()))),f3=[];
-  vs.forEach(v=>{const P=VPART[v.kind]||VPART.bus,L=(v.kind==='rail'?56:25)*mpp,W=8.5*mpp,sn=Math.sin(v.hd),cs=Math.cos(v.hd),q=(a,b)=>[v.lo+(a*sn+b*cs)/75800,v.la+(a*cs-b*sn)/111200],pr=vp(v);
-   P.forEach(([col,b,h,lf,wf])=>{const l=L*lf/2,w=W*wf/2;f3.push({type:'Feature',properties:{...pr,col,b:b*mpp,h:h*mpp},geometry:{type:'Polygon',coordinates:[[q(l,w),q(l,-w),q(-l,-w),q(-l,w),q(l,w)]]}})})});
+  vs.forEach(v=>{const P=VPART[v.kind]||VPART.bus,L=(v.kind==='rail'?74:34)*mpp,W=11*mpp,sn=Math.sin(v.hd),cs=Math.cos(v.hd),q=(a,b)=>[v.lo+(a*sn+b*cs)/75800,v.la+(a*cs-b*sn)/111200],pr=vp(v);
+   P.forEach(([col,b,h,lf,wf])=>{const l=L*lf/2,w=W*wf/2;f3.push({type:'Feature',properties:{...pr,col,b:b*mpp*1.35,h:h*mpp*1.35},geometry:{type:'Polygon',coordinates:[[q(l,w),q(l,-w),q(-l,-w),q(-l,w),q(l,w)]]}})})});
   map.getSource('veh3d').setData(fc(f3));
   if(UIS.pulse!==tick.pl||UIS.pulse){tick.pl=UIS.pulse;const k=.5+.5*Math.sin(now/170);map.setPaintProperty('br-pulse','circle-radius',UIS.pulse?12+12*k:0);map.setPaintProperty('br-pulse','circle-opacity',UIS.pulse?.55-.35*k:0);map.setPaintProperty('br-pulse','circle-stroke-opacity',UIS.pulse?.9:0)}
   };
