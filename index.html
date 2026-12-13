@@ -334,7 +334,7 @@ Promise.all([GEO,JOBRAW,BRIDGES,ZSD]).then(([geo,j,brs,zs])=>{const mD=(a,b)=>Ma
  const CAP={30:3600,22:2400,14:1800,13:1700,11:1200,8:700};
  /* Auslastung = Fahrzeuge pro Stunde durch Leistungsfähigkeit. Ab 70 % sinkt die Geschwindigkeit, bei 100 % auf ein Viertel */
  SIM.jam=()=>{const td=SIM.tod(),x=td/3600-.5,b=Math.floor(x),i=((b%24)+24)%24,j=(i+1)%24,f=x-b,wd=SIM.date?SIM.date.getUTCDay():1,k=wd===6||wd===0?(SIM.wk||.6):1,sh=(HC[i]+(HC[j]-HC[i])*f)/100;let tot=0;const J=[];
-  cs.forEach(sg=>{const qh=(sg.hz?sg.hz[i]+(sg.hz[j]-sg.hz[i])*f:sg.q*sh)*k,r=qh/(CAP[sg.v]||1000),sf=r<.7?1:Math.max(.25,1-.75*(r-.7)/.3);sg.qh=Math.round(qh);sg.r=r;sg.sf=sf;const n=qh*sg.L/(sg.v*sf)/3600;sg.w=n/sg.L;tot+=n;if(r>=.7&&sg.v>8)J.push(sg)});
+  cs.forEach(sg=>{const qh=(sg.hz?sg.hz[i]+(sg.hz[j]-sg.hz[i])*f:sg.q*sh)*k,r=qh/(sg.src&&sg.q>=4000?Math.max(CAP[sg.v]||0,1800):(CAP[sg.v]||1000)),sf=r<.7?1:Math.max(.25,1-.75*(r-.7)/.3);sg.qh=Math.round(qh);sg.r=r;sg.sf=sf;const n=qh*sg.L/(sg.v*sf)/3600;sg.w=n/sg.L;tot+=n;if(r>=.7&&(sg.v>8||sg.src))J.push(sg)});
   geo.car.reweight();SIM.tc=Math.round(tot);SIM.jamL=J;SIM.jamCbs.forEach(fn=>fn(J))};
  cs.forEach(sg=>{sg.w=sg.q/sg.v});geo.car.reweight();SIM.carK=geo.car.total()/3600;SIM.med=med;SIM.jam();
  const hs=new Array(24).fill(0);mz.forEach(z=>{if(z.h)z.h.forEach((v,i)=>{hs[i]+=v})});const ht=hs.reduce((a,b)=>a+b,0);if(ht>0){HC=hs.map(v=>v/ht*100);HMAX=Math.max(...HC)}
