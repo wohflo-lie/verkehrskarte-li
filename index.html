@@ -113,6 +113,8 @@ body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset
   <button class="tg" data-k="auto" aria-pressed="true"><i style="background:var(--ye)"></i>Autos<em></em></button>
   <button class="tg" data-k="velo" aria-pressed="true"><i style="background:var(--gr)"></i>Velos<em></em></button>
   <button class="tg" data-k="pend" aria-pressed="true"><i style="background:var(--la)"></i>Pendlerströme<em></em></button>
+  <button class="tg" data-k="job" aria-pressed="true"><i style="background:linear-gradient(0deg,#3530c0 40%,#b7a4f2 40% 75%,#ff9ec4 75%)"></i>Arbeitsplätze<em></em></button>
+  <p class="rtl jl"><i style="background:#3530c0"></i>Wohnsitz Liechtenstein<br><i style="background:#b7a4f2"></i>Schweiz<i style="background:#ff9ec4;margin-left:10px"></i>Österreich<i style="background:#c9ccd1;margin-left:10px"></i>übrige</p>
   <button class="tg" data-k="zs" aria-pressed="true"><i style="background:#1e2029"></i>Zählstellen<em></em></button>
   <button class="tg" data-k="br" aria-pressed="true"><i style="background:#fff;outline:2px solid #1e2029;outline-offset:-2px"></i>Rheinbrücken<em></em></button>
   <button class="tg" data-k="lab" aria-pressed="true"><i style="background:#fff;outline:1px solid #ccc"></i>Ortsnamen<em></em></button>
@@ -199,8 +201,10 @@ const mkNet=segs=>{let acc=0;const cw=segs.map(s=>acc+=s.w*s.L),grid=new Map(),k
  const pick=()=>{const r=Math.random()*acc;let lo=0,hi=cw.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cw[m]<r)lo=m+1;else hi=m}return lo};
  const near=(p,skip)=>{const out=[],gx=Math.floor(p[0]/.0004),gy=Math.floor(p[1]/.0003);for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const a=grid.get(key(gx+dx,gy+dy));if(a)a.forEach(([i,e])=>{if(i===skip)return;const s=segs[i],q=e?s.c[s.c.length-1]:s.c[0];if(Math.abs(q[0]-p[0])<.0003&&Math.abs(q[1]-p[1])<.0002)out.push([i,e])})}return out};
  return{segs,pick,near,n:segs.length}};
+const RAILSCAN=[[9.455,47.06],[9.472,47.115],[9.487,47.168],[9.52,47.188],[9.585,47.225]],RAILBOX=[9.421,47.028,9.619,47.257];
 const loadGeo=async()=>{if(!window.maplibregl)throw new Error('lib');const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:1600px;height:2200px;visibility:hidden;pointer-events:none';document.body.appendChild(d);
  const m=new maplibregl.Map({container:d,style:STYLE_URL,center:[9.555,47.155],zoom:12,interactive:false,attributionControl:false});
+ let keep=false;
  try{await new Promise((res,rej)=>{m.once('idle',res);setTimeout(()=>rej(new Error('timeout')),25000)});
   const q=l=>m.querySourceFeatures('base_v1.0.0',{sourceLayer:l});
   const li=q('administrative_unit').filter(x=>x.properties.iso_a2==='LI'&&x.properties.class==='country').flatMap(x=>x.geometry.type==='Polygon'?[x.geometry.coordinates[0]]:x.geometry.coordinates.map(p=>p[0]));
@@ -219,7 +223,12 @@ const loadGeo=async()=>{if(!window.maplibregl)throw new Error('lib');const d=doc
    ls.forEach(c=>{if(c.length<2)return;const k=c[0].join()+'|'+c[c.length-1].join()+'|'+c.length;if(seen.has(k))return;seen.add(k);if(!c.some(p=>p[0]>BB[0]&&p[0]<BB[2]&&p[1]>BB[1]&&p[1]<BB[3]))return;
     if(BUSF[cls])busL.push({c,f:BUSF[cls]});if(cls==='rail'&&x.properties.subclass==='rail')railL.push({c,f:1});
     if(CARC[cls]){const sg=segFrom(c,cls,CARC);if(sg)car.push(sg)}if(BIKEC[cls]){const sg=segFrom(c,cls,BIKEC);if(sg)bike.push(sg)}})});
-  if(!car.length)throw new Error('leer');return{car:mkNet(car),bike:mkNet(bike),li,rhine,busL,railL,bridges}}finally{m.remove();d.remove()}};
+  if(!car.length)throw new Error('leer');/* Bahn: Gleise in voller Auflösung (Zoom 14) entlang Sargans, Buchs, Schaan, Feldkirch. Läuft nach dem ersten Bild weiter */
+  keep=true;const rail14=(async()=>{try{const out=[],sn=new Set();for(const c of RAILSCAN){m.jumpTo({center:c,zoom:14});await new Promise(r=>{let ok=false;const f=()=>{if(!ok){ok=true;r()}};m.once('idle',f);setTimeout(f,9000)});
+     q('transportation').forEach(x=>{const pr=x.properties;if(pr.class!=='rail'||pr.subclass!=='rail'||(x._z!==undefined&&x._z<14))return;const g=x.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+      ls.forEach(c=>{if(c.length<2)return;const k=c[0].join()+'|'+c[c.length-1].join()+'|'+c.length;if(sn.has(k))return;sn.add(k);out.push({c,f:pr.service?4:1})})})}
+    return out.length>40?out.concat(railL.filter(l=>l.c.every(p=>p[0]<RAILBOX[0]||p[0]>RAILBOX[2]||p[1]<RAILBOX[1]||p[1]>RAILBOX[3]))):null}catch(e){return null}finally{m.remove();d.remove()}})();
+  return{car:mkNet(car),bike:mkNet(bike),li,rhine,busL,railL,bridges,rail14}}finally{if(!keep){m.remove();d.remove()}}};
 const GEO=loadGeo();
 const n1000=v=>Math.round(v).toLocaleString('de-CH');
 const BRT={road:'Strassenbrücke über den Rhein',rail:'Eisenbahnbrücke über den Rhein',lv:'Brücke für Velo und Fussverkehr über den Rhein'};
@@ -231,6 +240,11 @@ const BRIDGES=Promise.all([GEO,ZSD]).then(([g,zs])=>{const mD=(a,b)=>Math.hypot(
  L.forEach(b=>{const z=b.typ==='road'?nearZ(b.P,'miv',/rücke/i,700):b.typ==='lv'?nearZ(b.P,'rad',/rücke/i,400):null;b.name=b.typ==='rail'?'Eisenbahnbrücke Schaan, Buchs':z?z.name.replace(' - ',' '):'Rheinbrücke';b.kind=BRT[b.typ];
   b.val=z&&z.dtv?`${n1000(z.dtv)} ${b.typ==='lv'?'Velos':'Motorfahrzeuge'} pro Tag\nJahresmittel ${z.jahr}, Zählstelle ${z.name}`:b.typ==='rail'?'Bahnlinie Feldkirch, Buchs SG':'Keine Zählstelle an dieser Brücke';b.tag=z&&z.dtv?`gezählt, ${z.jahr}`:'Lage aus swisstopo'});
  return L}).catch(()=>[]);
+/* Arbeitsplätze: Amt für Statistik, Beschäftigung 2024, Tabelle 1.14 (Wohnsitz und Arbeitsgemeinde) */
+const JOBC=[['Liechtenstein','#3530c0'],['Schweiz','#b7a4f2'],['Österreich','#ff9ec4'],['Deutschland und andere','#c9ccd1']];
+const JOBS=fetch('daten/beschaeftigung_2024.json').then(r=>r.json()).then(j=>j.arbeitsgemeinden.map((g,i)=>{const w=j.wohnsitz,parts=[w.Liechtenstein.nach[i],w.Schweiz.nach[i],w['Österreich'].nach[i],w.Deutschland.nach[i]+w.Andere.nach[i]],tot=j.total.nach[i];
+ return{name:g,lo:j.lage[i][0],la:j.lage[i][1],tot,parts,val:JOBC.map(([n],k)=>`${n}: ${n1000(parts[k])} (${Math.round(parts[k]/tot*100)} %)`).join('\n')}})).catch(()=>[]);
+const jobInfo=p=>showInfo('Arbeitsplätze nach Wohnsitz der Beschäftigten',`${p.name}: ${n1000(p.tot)} Beschäftigte`,p.val,'gezählt, 31.12.2024');
 const brInfo=b=>showInfo(b.kind,b.name,b.val,b.tag);
 const zsInfo=z=>showInfo(z.typ==='miv'?'Zählstelle Motorfahrzeuge':'Zählstelle Velo',z.name,z.dtv?`${n1000(z.dtv)} pro Tag im Jahresmittel\n${n1000(z.dwv)} an Werktagen\nRichtungen: ${z.r1}, ${z.r2}`:'Keine Werte im Datensatz',z.dtv?`gezählt, ${z.jahr}`+(z.monate<12?`, ${z.monate} Monate`:''):'Zählstelle');
 const spawn=net=>{const i=net.pick(),s=net.segs[i];return{net,i,dir:Math.random()<.5?1:-1,pos:Math.random()*s.L,v:s.v*(.75+Math.random()*.5),lo:s.c[0][0],la:s.c[0][1]}};
@@ -262,7 +276,7 @@ const zhDate=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('de-CH',{ti
 const DAYSEL={wk:Date.UTC(2027,0,12),sa:Date.UTC(2027,0,16),so:Date.UTC(2027,0,17)};
 SIM.date=zhDate();
 const OEV={ready:false,geomReady:false,cbs:[],gcbs:[],seg:new Map(),sseg:new Map(),today:[],yday:[],dayLabel:''};
-OEV.onReady=f=>{OEV.ready?f():OEV.cbs.push(f)};OEV.onGeom=f=>{OEV.geomReady?f():OEV.gcbs.push(f)};
+OEV.onReady=f=>{OEV.ready?f():OEV.cbs.push(f)};OEV.onGeom=f=>{OEV.gcbs.push(f);if(OEV.geomReady)f()};
 const mkSeg=c=>{const cum=[0];for(let i=1;i<c.length;i++)cum.push(cum[i-1]+Math.hypot((c[i][0]-c[i-1][0])*75800,(c[i][1]-c[i-1][1])*111200));return{c,cum,L:cum[cum.length-1]}};
 const segOf=(a,b)=>{const k=a+'-'+b;let g=OEV.seg.get(k);if(g)return g;g=OEV.sseg.get(k);if(!g){const A=OEV.stops[a],B=OEV.stops[b];g=mkSeg([[A[1],A[2]],[B[1],B[2]]]);OEV.sseg.set(k,g)}return g};
 const atSeg=(g,f)=>{const d=f*g.L;let lo=0,hi=g.cum.length-1;while(lo<hi-1){const m=(lo+hi)>>1;if(g.cum[m]<=d)lo=m;else hi=m}const q=Math.min(1,Math.max(0,(d-g.cum[lo])/((g.cum[hi]-g.cum[lo])||1)));return[g.c[lo][0]+(g.c[hi][0]-g.c[lo][0])*q,g.c[lo][1]+(g.c[hi][1]-g.c[lo][1])*q]};
@@ -307,17 +321,22 @@ const stopInfo=si=>{const m0=SIM.tod()/60,L=[];OEV.today.forEach(tr=>{const k=tr
 const mkGraph=lines=>{const id=new Map(),X=[],Y=[],adj=[];const node=p=>{const k=Math.round(p[0]/5e-5)+','+Math.round(p[1]/4e-5);let i=id.get(k);if(i===undefined){i=X.length;id.set(k,i);X.push(p[0]);Y.push(p[1]);adj.push([])}return i};
  lines.forEach(({c,f})=>{let pr=node(c[0]);for(let j=1;j<c.length;j++){const cu=node(c[j]);if(cu!==pr){const d=Math.hypot((X[cu]-X[pr])*75800,(Y[cu]-Y[pr])*111200)*f;adj[pr].push(cu,d);adj[cu].push(pr,d)}pr=cu}});
  const grid=new Map();for(let i=0;i<X.length;i++){const g=Math.floor(X[i]/.002)+','+Math.floor(Y[i]/.0015);if(!grid.has(g))grid.set(g,[]);grid.get(g).push(i)}
- const nearest=(lo,la)=>{let best=-1,bd=1e9;const gx=Math.floor(lo/.002),gy=Math.floor(la/.0015);for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const a=grid.get((gx+dx)+','+(gy+dy));if(a)for(const i of a){const d=Math.hypot((X[i]-lo)*75800,(Y[i]-la)*111200);if(d<bd){bd=d;best=i}}}return bd<180?best:-1};
+ const nearest=(lo,la,max=180)=>{let best=-1,bd=1e9;const gx=Math.floor(lo/.002),gy=Math.floor(la/.0015),R=Math.ceil(max/150);for(let dx=-R;dx<=R;dx++)for(let dy=-R;dy<=R;dy++){const a=grid.get((gx+dx)+','+(gy+dy));if(a)for(const i of a){const d=Math.hypot((X[i]-lo)*75800,(Y[i]-la)*111200);if(d<bd){bd=d;best=i}}}return bd<max?best:-1};
  const route=(s,t)=>{if(s<0||t<0)return null;if(s===t)return[s];const g=new Map([[s,0]]),pr=new Map(),H=[[0,s]],h=i=>Math.hypot((X[i]-X[t])*75800,(Y[i]-Y[t])*111200)*.8;
   const push=e=>{H.push(e);let i=H.length-1;while(i){const q=(i-1)>>1;if(H[q][0]<=H[i][0])break;[H[q],H[i]]=[H[i],H[q]];i=q}};
   const pop=()=>{const r=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return r};
-  let it=0;while(H.length&&it++<40000){const[,u]=pop();if(u===t){const p=[t];let x=t;while(pr.has(x)){x=pr.get(x);p.push(x)}return p.reverse()}const gu=g.get(u),A=adj[u];for(let k=0;k<A.length;k+=2){const v=A[k],nd=gu+A[k+1];if(nd<(g.has(v)?g.get(v):Infinity)){g.set(v,nd);pr.set(v,u);push([nd+h(v),v])}}}return null};
+  let it=0;while(H.length&&it++<300000){const[,u]=pop();if(u===t){const p=[t];let x=t;while(pr.has(x)){x=pr.get(x);p.push(x)}return p.reverse()}const gu=g.get(u),A=adj[u];for(let k=0;k<A.length;k+=2){const v=A[k],nd=gu+A[k+1];if(nd<(g.has(v)?g.get(v):Infinity)){g.set(v,nd);pr.set(v,u);push([nd+h(v),v])}}}return null};
  return{X,Y,nearest,route}};
-Promise.all([GEO,new Promise(r=>OEV.onReady(r))]).then(async([geo])=>{const BG=mkGraph(geo.busL),RG=mkGraph(geo.railL),pairs=new Map();
+/* Lange gerade Gleise haben wenige Stützpunkte. Für die Suche des nächsten Punkts werden sie alle 30 m unterteilt */
+const dens=(lines,step)=>lines.map(({c,f})=>{const o=[c[0]];for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],n=Math.ceil(Math.hypot((b[0]-a[0])*75800,(b[1]-a[1])*111200)/step);for(let k=1;k<=n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}return{c:o,f}});
+Promise.all([GEO,new Promise(r=>OEV.onReady(r))]).then(async([geo])=>{const BG=mkGraph(geo.busL),pairs=new Map();let RG=mkGraph(dens(geo.railL,30));
  OEV.pats.forEach(p=>{for(let i=1;i<p.s.length;i++)pairs.set(p.s[i-1]+'-'+p.s[i],p.kind==='rail')});let n=0;
- for(const[k,isRail]of pairs){const[a,b]=k.split('-').map(Number),G=isRail?RG:BG,A=OEV.stops[a],B=OEV.stops[b],path=G.route(G.nearest(A[1],A[2]),G.nearest(B[1],B[2]));
-  if(path){const g=mkSeg([[A[1],A[2]],...path.map(i=>[G.X[i],G.Y[i]]),[B[1],B[2]]]),dir=Math.hypot((B[1]-A[1])*75800,(B[2]-A[2])*111200);if(g.L<dir*3+800)OEV.seg.set(k,g)}
+ const routeRail=k=>{const[a,b]=k.split('-').map(Number),A=OEV.stops[a],B=OEV.stops[b],path=RG.route(RG.nearest(A[1],A[2],450),RG.nearest(B[1],B[2],450));if(!path||path.length<2)return false;
+  const g=mkSeg(path.map(i=>[RG.X[i],RG.Y[i]])),dir=Math.hypot((B[1]-A[1])*75800,(B[2]-A[2])*111200);if(g.L<dir*2.2+1500){OEV.seg.set(k,g);return true}return false};
+ for(const[k,isRail]of pairs){if(isRail)routeRail(k);else{const[a,b]=k.split('-').map(Number),G=BG,A=OEV.stops[a],B=OEV.stops[b],path=G.route(G.nearest(A[1],A[2]),G.nearest(B[1],B[2]));
+  if(path){const g=mkSeg([[A[1],A[2]],...path.map(i=>[G.X[i],G.Y[i]]),[B[1],B[2]]]),dir=Math.hypot((B[1]-A[1])*75800,(B[2]-A[2])*111200);if(g.L<dir*3+800)OEV.seg.set(k,g)}}
   if(++n%30===0)await new Promise(r=>setTimeout(r))}
+ geo.rail14.then(async L=>{if(!L)return;RG=mkGraph(dens(L,30));let ok=0,all=0;for(const[k,isRail]of pairs){if(!isRail)continue;all++;OEV.seg.delete(k);if(routeRail(k))ok++;await new Promise(r=>setTimeout(r))}OEV.rail14=ok+'/'+all;OEV.gcbs.forEach(f=>f())});
  OEV.routed=OEV.seg.size;OEV.pairs=pairs.size;OEV.geomReady=true;OEV.gcbs.forEach(f=>f())}).catch(()=>{});
 /* Pixelwolken wie im Video: kleine Leinwand, unscharf, dann grob gerastert */
 const cloudCanvas=seed=>{let r=seed*9301+49297;const rnd=()=>(r=(r*9301+49297)%233280)/233280;const w=40,h=18,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
@@ -362,7 +381,7 @@ const ICONS={bike:mkDot('#22a35a'),car:mkDot('#ffd21f'),zsm:mkTile(BARS,'#1e2029
 /* ---------- UI ---------- */
 const info=document.getElementById('info');
 const showInfo=(kind,name,val,ex)=>{info.classList.remove('idle');info.replaceChildren();const a=document.createElement('small');a.textContent=kind;const b=document.createElement('b');b.textContent=name;const c=document.createElement('div');c.className='v';c.textContent=val;const d=document.createElement('span');d.className='tag';d.textContent=typeof ex==='string'?ex:(ex?'Beispielwert':'live, Beispiel');info.append(a,b,c,d)};
-const layerState={oev:true,auto:true,velo:true,pend:true,zs:true,br:true,lab:true};
+const layerState={oev:true,auto:true,velo:true,pend:true,job:true,zs:true,br:true,lab:true};
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mode='voxel',curView='all';
 const V={};
@@ -383,7 +402,7 @@ V.voxel=(()=>{
  const skyDay=new THREE.Color('#3530c0'),skyNight=new THREE.Color('#0b0a26'),cloudDay=new THREE.Color('#ffffff'),cloudNight=new THREE.Color('#5d5aa0');
  const applyNight=()=>{const d=SUN.d;scene.background.copy(skyNight).lerp(skyDay,d);scene.fog.color.copy(scene.background);ground.material.color.set(mixC('#0a0920','#2c28a8',d));amb.intensity=.14+.41*d;sun.intensity=.06+.74*d;stars.material.opacity=(1-d)*.9;clouds.forEach(c=>c.material.color.copy(cloudNight).lerp(cloudDay,d))};
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:'#2c28a8'}));ground.rotation.x=-Math.PI/2;ground.position.y=-.01;scene.add(ground);
- const groups={oev:new THREE.Group(),auto:new THREE.Group(),velo:new THREE.Group(),pend:new THREE.Group(),zs:new THREE.Group(),br:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
+ const groups={oev:new THREE.Group(),auto:new THREE.Group(),velo:new THREE.Group(),pend:new THREE.Group(),zs:new THREE.Group(),br:new THREE.Group(),job:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
  const cols=Math.round((LON1-LON0)*KX/CELL),rows=Math.round((LAT1-LAT0)*KZ/CELL),x0=X(LON0),z0=Z(LAT1),H=new Float32Array(cols*rows);
  const top=(x,z)=>{const c=Math.floor((x-x0)/CELL),r=Math.floor((z-z0)/CELL);return(c<0||r<0||c>=cols||r>=rows)?0:H[r*cols+c]};
  const pick=[],movers=[],arcs=[],vpool=[],vmat=new Map();let labs=[],carMesh=null,bikeMesh=null,stopMesh=null,curV={},zsMesh=[],putVeh=null,putAgents=null,built=false;
@@ -423,6 +442,7 @@ V.voxel=(()=>{
   BRIDGES.then(L=>L.forEach(b=>{const A=b.c[0],B=b.c[b.c.length-1],ax=X(A[0]),az=Z(A[1]),bx=X(B[0]),bz=Z(B[1]),len=Math.hypot(bx-ax,bz-az),y=Math.max(top(ax,az),top(bx,bz))+.07,col=b.typ==='rail'?'#ff5a2c':b.typ==='lv'?'#4fd08a':'#ffffff';
    const m=new THREE.Mesh(new THREE.BoxGeometry(len,.05,b.typ==='road'?.11:.07),new THREE.MeshBasicMaterial({color:col}));m.position.set((ax+bx)/2,y,(az+bz)/2);m.rotation.y=-Math.atan2(bz-az,bx-ax);m.userData={br:b};groups.br.add(m);pick.push(m);
    [[ax,az],[bx,bz]].forEach(([px,pz])=>{const f=new THREE.Mesh(new THREE.BoxGeometry(.06,y,.06),new THREE.MeshBasicMaterial({color:'#1e2029'}));f.position.set(px,y/2,pz);groups.br.add(f)})}));
+  JOBS.then(L=>L.forEach(J=>{const x=X(J.lo)+.35,z=Z(J.la);let y=top(x,z);J.parts.forEach((v,k)=>{const h=v/11368*2.4;if(h<.004)return;const m=new THREE.Mesh(new THREE.BoxGeometry(.3,h,.3),new THREE.MeshBasicMaterial({color:JOBC[k][1]}));m.position.set(x,y+h/2,z);y+=h;m.userData={job:J};groups.job.add(m);pick.push(m)})}));
   carMesh=mkBill('car',.075,3000);bikeMesh=mkBill('bike',.085,400);groups.auto.add(carMesh);groups.velo.add(bikeMesh);
   const m5=new THREE.Matrix4(),v5=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);putAgents=(mesh,arr,cap)=>{const k=Math.min(arr.length,cap),dy=mesh.userData.h/2+.02;for(let i=0;i<k;i++){const a=arr[i],x=X(a.lo),z=Z(a.la);m5.compose(v5.set(x,top(x,z)+dy,z),cam.quaternion,one);mesh.setMatrixAt(i,m5)}mesh.count=k;mesh.instanceMatrix.needsUpdate=true};
   FLOWS.forEach(F=>{const pts=sample(P3(F.p)).map(v=>{v.y+=.06;return v});const cv=new THREE.CatmullRomCurve3(pts,false,'centripetal');const m=new THREE.Mesh(new THREE.TubeGeometry(cv,pts.length*2,.025+F.w/6400*.09,6),new THREE.MeshBasicMaterial({color:'#b7a4f2',transparent:true,opacity:.85}));m.userData={kind:'Pendlerstrom, Beispielverteilung',name:F.n,val:'ca. '+F.w.toLocaleString('de-CH')+' Personen',ex:true};groups.pend.add(m);pick.push(m);const nd=Math.max(3,Math.round(F.w/1000));for(let k=0;k<nd;k++){const p=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.12),new THREE.MeshBasicMaterial({color:'#ffffff'}));groups.pend.add(p);arcs.push({o:p,cv,ph:k/nd})}});
@@ -440,7 +460,7 @@ V.voxel=(()=>{
  renderer.domElement.addEventListener('pointerdown',()=>{fly=null});
  const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
  renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
- renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const R=renderer.domElement.getBoundingClientRect();mv.set((e.clientX-R.left)/R.width*2-1,-(e.clientY-R.top)/R.height*2+1);ray.setFromCamera(mv,cam);const hit=ray.intersectObjects(pick.filter(o=>o.visible&&o.parent.visible))[0];if(hit){const u=hit.object.userData;if(u.inst==='stop')stopInfo(hit.instanceId);else if(u.v)vehInfo(u.v);else if(u.br)brInfo(u.br);else if(u.inst){const v=curV[u.inst][hit.instanceId];if(v)zsInfo(v)}else showInfo(u.kind,u.name,u.val,u.ex)}});
+ renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const R=renderer.domElement.getBoundingClientRect();mv.set((e.clientX-R.left)/R.width*2-1,-(e.clientY-R.top)/R.height*2+1);ray.setFromCamera(mv,cam);const hit=ray.intersectObjects(pick.filter(o=>o.visible&&o.parent.visible))[0];if(hit){const u=hit.object.userData;if(u.inst==='stop')stopInfo(hit.instanceId);else if(u.v)vehInfo(u.v);else if(u.br)brInfo(u.br);else if(u.job)jobInfo(u.job);else if(u.inst){const v=curV[u.inst][hit.instanceId];if(v)zsInfo(v)}else showInfo(u.kind,u.name,u.val,u.ex)}});
  const size=()=>{const w=innerWidth,h=innerHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.fov=w<640?55:42;cam.updateProjectionMatrix()};
  addEventListener('resize',size);size();
  const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2,tmp=new THREE.Vector3();
@@ -471,6 +491,7 @@ const initKarte=async()=>{
  const small=innerWidth<640;
  const VIEWS={all:{center:[9.545,47.155],zoom:small?9.9:10.6,pitch:55,bearing:-20},ober:{center:[9.528,47.118],zoom:small?11.6:12.3,pitch:62,bearing:-25},unter:{center:[9.533,47.21],zoom:small?11.6:12.3,pitch:62,bearing:-25},vaduz:{center:[9.518,47.1415],zoom:small?14.7:15.2,pitch:58,bearing:15},top:{center:[9.545,47.155],zoom:small?9.9:10.6,pitch:0,bearing:0}};
  const map=new maplibregl.Map({container:host,style,...VIEWS[curView],maxPitch:80,attributionControl:false,maxBounds:[[9.2,46.85],[9.9,47.45]]});
+ window.VK={map,OEV,RT};
  map.once('idle',()=>{const l=document.getElementById('mapload');if(l)l.remove();const a=document.querySelector('.maplibregl-ctrl-attrib');if(a)a.classList.remove('maplibregl-compact-show')});
  map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:['© swisstopo','Höhe: Mapzen, AWS','ÖV: opentransportdata.swiss','Autos, Velos: Simulation','Zählstellen: ATG Liechtenstein | Pendler: Beispiel']}),'bottom-right');
  await new Promise(r=>map.on('load',r));
@@ -493,6 +514,9 @@ const initKarte=async()=>{
  map.addLayer({id:'pend-lines',type:'line',source:'pend',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#9d86ee','line-width':['interpolate',['linear'],['get','w'],1500,3,6500,12],'line-opacity':.8}});
  map.addLayer({id:'bus-lines',type:'line',source:'lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#8fb51a','line-width':['interpolate',['linear'],['zoom'],10,1.4,14,3.2],'line-opacity':.85}});
  map.addLayer({id:'rail',type:'line',source:'rail',paint:{'line-color':'#ff5a2c','line-width':2.5,'line-dasharray':[2,1.5]}});
+ map.addSource('job',{type:'geojson',data:fc([])});
+ map.addLayer({id:'job',type:'fill-extrusion',source:'job',paint:{'fill-extrusion-color':['get','col'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':.96,'fill-extrusion-vertical-gradient':false}});
+ JOBS.then(L=>map.getSource('job').setData(fc(L.flatMap(J=>{const lo=J.lo+.0034,la=J.la,dx=.0011,dy=.00075,out=[];let b=0;J.parts.forEach((v,k)=>{const h=v/11368*1500;out.push({type:'Feature',properties:{col:JOBC[k][1],b,h:b+h,name:J.name,tot:J.tot,val:J.val},geometry:{type:'Polygon',coordinates:[[[lo-dx,la-dy],[lo+dx,la-dy],[lo+dx,la+dy],[lo-dx,la+dy],[lo-dx,la-dy]]]}});b+=h});return out}))));
  map.addLayer({id:'br-case',type:'line',source:'br',layout:{'line-cap':'butt'},paint:{'line-color':'#1e2029','line-width':['interpolate',['linear'],['zoom'],10,4,14,11]}});
  map.addLayer({id:'br',type:'line',source:'br',layout:{'line-cap':'butt'},paint:{'line-color':['match',['get','typ'],'rail','#ff5a2c','lv','#4fd08a','#ffffff'],'line-width':['interpolate',['linear'],['zoom'],10,2,14,7]}});
  Object.entries(ICONS).forEach(([k,c])=>{if(!map.hasImage('i-'+k))map.addImage('i-'+k,c.getContext('2d').getImageData(0,0,c.width,c.height),{pixelRatio:2})});
@@ -509,7 +533,7 @@ const initKarte=async()=>{
  OEV.onReady(()=>{const seen=new Set();OEV.pats.forEach(p=>{const k=p.kind+'-'+p.line;if(seen.has(k))return;seen.add(k);[0,1,2].forEach(dc=>{const c=badge(p.line,p.kind,dc),id='v-'+k+'-'+dc;if(!map.hasImage(id))map.addImage(id,c.getContext('2d').getImageData(0,0,c.width,c.height),{pixelRatio:2})})})});
  ZSD.then(L=>map.getSource('zs').setData(fc(L.map(z=>pt([z.lo,z.la],{typ:z.typ,name:z.name,dtv:z.dtv||0,dwv:z.dwv||0,jahr:z.jahr||0,monate:z.monate||0,r1:z.r1,r2:z.r2})))));
  BRIDGES.then(L=>{map.getSource('br').setData(fc(L.map(b=>line(b.c,{typ:b.typ,name:b.name,kind:b.kind,val:b.val,tag:b.tag}))));map.getSource('brp').setData(fc(L.map(b=>pt(b.P,{typ:b.typ,name:b.name,kind:b.kind,val:b.val,tag:b.tag}))))});
- const G={oev:['bus-lines','rail','stops','veh-glow'],auto:['cars','cars-glow'],velo:['bikes'],pend:['pend-lines','pdots'],zs:['zs'],br:['br-case','br','br-ic']};
+ const G={oev:['bus-lines','rail','stops','veh-glow'],auto:['cars','cars-glow'],velo:['bikes'],pend:['pend-lines','pdots'],zs:['zs'],br:['br-case','br','br-ic'],job:['job']};
  const symbolIds=map.getStyle().layers.filter(l=>l.type==='symbol'&&!['veh','zs','br-ic'].includes(l.id)).map(l=>l.id);
  const setVis=(ids,v)=>ids.forEach(id=>map.getLayer(id)&&map.setLayoutProperty(id,'visibility',v?'visible':'none'));
  const vehFilter=()=>{const t=[];if(layerState.oev)t.push('bus','night','rail');map.setFilter('veh',['in',['get','type'],['literal',t]])};
@@ -519,8 +543,8 @@ const initKarte=async()=>{
  OEV.onGeom(setLines);
  try{map.setSky({'sky-color':'#3530c0','horizon-color':'#9a97ee','fog-color':'#ece9df','sky-horizon-blend':.5,'horizon-fog-blend':.6,'fog-ground-blend':.9})}catch(e){}
  OEV.onReady(()=>{setLines();map.getSource('stops').setData(fc(OEV.stops.map((st,i)=>pt([st[1],st[2]],{i}))))});
- map.on('click',e=>{const f=map.queryRenderedFeatures(e.point,{layers:['veh','zs','br-ic','stops','br','pend-lines'].filter(id=>map.getLayoutProperty(id,'visibility')!=='none')})[0];if(!f)return;const p=f.properties,id=f.layer.id;if(id==='veh')vehInfo(p);else if(id==='stops')stopInfo(p.i);else if(id==='zs')zsInfo(p);else if(id==='br'||id==='br-ic')brInfo(p);else showInfo(p.kind,p.name,p.val,p.ex)});
- ['veh','stops','pend-lines','zs','br','br-ic'].forEach(id=>{map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='')});
+ map.on('click',e=>{const f=map.queryRenderedFeatures(e.point,{layers:['veh','zs','br-ic','stops','job','br','pend-lines'].filter(id=>map.getLayoutProperty(id,'visibility')!=='none')})[0];if(!f)return;const p=f.properties,id=f.layer.id;if(id==='veh')vehInfo(p);else if(id==='stops')stopInfo(p.i);else if(id==='zs')zsInfo(p);else if(id==='br'||id==='br-ic')brInfo(p);else if(id==='job')jobInfo(p);else showInfo(p.kind,p.name,p.val,p.ex)});
+ ['veh','stops','pend-lines','zs','br','br-ic','job'].forEach(id=>{map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='')});
  let on=true,last=0;
  const cfx=document.getElementById('cloudfx'),cx2=cfx.getContext('2d');cx2.imageSmoothingEnabled=false;
  const drawClouds=s=>{const a=Math.max(0,Math.min(1,(map.getPitch()-35)/25));cfx.style.opacity=a;if(!a)return;cx2.clearRect(0,0,320,120);CLOUDS.forEach((c,i)=>{const sp=6+(i%4)*2,x=((i*61+s*sp)%420)-60,y=8+((i*29)%50);cx2.drawImage(c,Math.round(x),y,c.width*2,c.height*2)})};
