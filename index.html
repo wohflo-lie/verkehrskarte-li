@@ -39,6 +39,7 @@ body.touring .info,body.touring .hint{display:none}
 .work #wread{font:12.5px/1.5 "DM Mono",monospace;white-space:pre-line;margin:6px 0 4px;min-height:76px}.work svg{display:block;width:100%;height:auto}.work svg text{font:600 11.5px Figtree,sans-serif;fill:var(--ink)}.work svg text.n{font:500 10px "DM Mono",monospace;fill:#5a5c66}
 .work svg .lk{transition:opacity .15s}.work svg .nd{cursor:pointer}.work svg.sel .lk{opacity:.08}.work svg.sel .lk.on{opacity:.85}.work svg.sel .nd{opacity:.35}.work svg.sel .nd.on{opacity:1}
 body.working .info,body.working .hint{display:none}
+.det #dgfx svg{display:block;width:100%;height:auto;border-radius:14px;background:#e7e4da;margin-bottom:10px}.det dl{display:grid;grid-template-columns:minmax(96px,auto) 1fr;gap:7px 14px;margin:10px 0 6px;font-size:13.5px;line-height:1.4}.det dt{color:#5a5c66}.det dd{margin:0;font-weight:600;white-space:pre-line}.det small{font:500 12px "DM Mono",monospace;color:var(--mute)}.det .lv{display:inline-block;padding:1px 9px;border-radius:20px;font:600 12px Figtree,sans-serif;color:#fff;margin-left:6px}
 .ctl #spin{grid-column:1/-1;width:auto;font:600 13px Figtree,sans-serif}.ctl #spin[aria-pressed=true]{background:var(--ac);color:#fff}
 .dl{margin:2px 0 8px;font-size:13px}.rtl{margin:0 0 6px 30px;font-size:12px;line-height:1.35;opacity:.8}.rtl span{display:block}.rtl span[hidden]{display:none}.rtl i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 5px 0 0;vertical-align:-1px}.rtl i+i,.rtl #rtlg i:nth-of-type(2){margin-left:10px}.dl a{color:var(--ultra);font-weight:700}
 *{box-sizing:border-box;min-width:0}
@@ -142,6 +143,8 @@ body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset
   <button class="tg" data-k="velo" aria-pressed="true"><i style="background:var(--gr)"></i>Velos<em></em></button>
   <button class="tg" data-k="pend" aria-pressed="true"><i style="background:linear-gradient(90deg,#3530c0 34%,#b7a4f2 34% 67%,#ff9ec4 67%)"></i>Arbeitswege<em></em></button>
   <p class="rtl jl">Farben nach Wohnsitz. Ortsnamen anklicken zeigt die Arbeitsplätze.<br><i style="background:#3530c0"></i>Wohnsitz Liechtenstein<br><i style="background:#b7a4f2"></i>Schweiz<i style="background:#ff9ec4;margin-left:10px"></i>Österreich<i style="background:#c9ccd1;margin-left:10px"></i>übrige</p>
+  <button class="tg" data-k="jam" aria-pressed="true"><i style="background:linear-gradient(90deg,#ff9f1c 50%,#e5252a 50%)"></i>Stau, geschätzt<em></em></button>
+  <p class="rtl"><i style="background:#ff9f1c"></i>dicht, ab 70 %<i style="background:#e5252a;margin-left:10px"></i>Stau, ab 90 % Auslastung</p>
   <button class="tg" data-k="zs" aria-pressed="true"><i style="background:#1e2029"></i>Zählstellen<em></em></button>
   <button class="tg" data-k="br" aria-pressed="true"><i style="background:#fff;outline:2px solid #1e2029;outline-offset:-2px"></i>Rheinbrücken<em></em></button>
   <button class="tg" data-k="lab" aria-pressed="true"><i style="background:#fff;outline:1px solid #ccc"></i>Ortsnamen<em></em></button>
@@ -175,6 +178,8 @@ body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset
 <div class="pan work" id="work" hidden><div class="whead"><b>Wer arbeitet wo</b><button id="wclose">Schliessen</button></div><p id="wread"></p><svg id="wsvg" viewBox="0 0 420 470" role="img" aria-label="Beschäftigte nach Wohnsitz und Arbeitsgemeinde"></svg><p class="tnote" style="margin:6px 0 0">Links der Wohnsitz, rechts die Arbeitsgemeinde. Anklicken hebt hervor. Quelle: Amt für Statistik, Beschäftigung 2024, Tabellen 1.14 und 3.1.</p></div>
 
 <div class="pan work zsp" id="zsp" hidden><div class="whead"><div><small id="zkind"></small><b id="zname" style="display:block"></b></div><button id="zclose">Schliessen</button></div><p id="zread" class="zr"></p><svg id="zsvg" viewBox="0 0 400 300" role="img" aria-label="Diagramme der Zählstelle"></svg><a id="zpdf" class="zl" target="_blank" rel="noopener" hidden></a><p class="tnote" style="margin:6px 0 0">Diagramme aus den veröffentlichten Zahlen gezeichnet. Quellen: Amt für Hochbau und Raumplanung, Jahresauswertung 2025. Amt für Tiefbau und Geoinformation, Monatswerte.</p></div>
+
+<div class="pan work det" id="det" hidden><div id="dgfx"></div><div class="whead"><div><small id="dkind"></small><b id="dname" style="display:block"></b></div><button id="dclose">Schliessen</button></div><dl id="drows"></dl><span class="tag" id="dtag"></span></div>
 
 <div class="hint"><b>Ziehen</b> verschiebt die Karte<br><b>Rechte Maustaste</b> dreht und neigt<br><b>Scrollen</b> zoomt, <b>Pfeiltasten</b> verschieben</div>
 
@@ -219,7 +224,7 @@ const vehPos=(v,s)=>{let t=pp((s*v.sp+v.ph)%1);if(v.rev)t=1-t;return along(v.P,t
 /* ---------- Simulation Autos und Velos auf dem Strassennetz von swisstopo ---------- */
 const STYLE_URL='https://vectortiles.geo.admin.ch/styles/ch.swisstopo.lightbasemap.vt/style.json';
 const liveEl=document.getElementById('live');
-const SIM={t:0,speed:1,cars:[],bikes:[],ready:false,tc:0,tb:0};
+const SIM={jamCbs:[],onJam(f){this.jamCbs.push(f);if(this.jamL)f(this.jamL)},t:0,speed:1,cars:[],bikes:[],ready:false,tc:0,tb:0};
 const CARC={motorway:[6,30],trunk:[5,22],primary:[5,14],secondary:[3,13],tertiary:[2,11],minor:[.35,8]};
 const BIKEC={secondary:[1.5,5],tertiary:[1.5,5],minor:[1,4.5],track:[.6,4],path:[.5,4]};
 const BB=[9.42,46.99,9.71,47.32];
@@ -286,7 +291,7 @@ const mkDonut=J=>{const d=Math.round(26+44*Math.sqrt(J.tot/11368)),S=2,c=documen
 const jobInfo=p=>{showInfo('Arbeitsplätze nach Wohnsitz der Beschäftigten',`${p.name}: ${n1000(p.tot)} Beschäftigte`,p.val,'gezählt, 31.12.2024');if(typeof WORK!=='undefined'&&UIS.tour<0)WORK.open(p.name)};
 const zsInfo0=z=>showInfo(z.typ==='miv'?'Zählstelle Motorfahrzeuge':'Zählstelle Velo',z.name,z.dtv?`${n1000(z.dtv)} pro Tag im Jahresmittel\n${n1000(z.dwv)} an Werktagen`:'Keine Werte im Datensatz',z.dtv?`gezählt, ${z.jahr}`:'Zählstelle');
 const zsInfo=async p=>{const L=await ZSD,z=L.find(x=>x.nr===p.nr&&x.typ===p.typ)||p;if(UIS.tour>=0){zsInfo0(z);return}ZSP.open(z)};
-const ZSP={open(z){if(typeof WORK!=='undefined'&&!document.getElementById('work').hidden)setArea('normal');const el=document.getElementById('zsp'),unit=z.typ==='miv'?'Motorfahrzeuge':'Velos',NS='http://www.w3.org/2000/svg',svg=document.getElementById('zsvg'),mk=(t,at,txt)=>{const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);if(txt!==undefined)e.textContent=txt;svg.appendChild(e);return e};
+const ZSP={open(z){if(typeof WORK!=='undefined'&&!document.getElementById('work').hidden)setArea('normal');DET.close();const el=document.getElementById('zsp'),unit=z.typ==='miv'?'Motorfahrzeuge':'Velos',NS='http://www.w3.org/2000/svg',svg=document.getElementById('zsvg'),mk=(t,at,txt)=>{const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);if(txt!==undefined)e.textContent=txt;svg.appendChild(e);return e};
   document.getElementById('zkind').textContent=z.typ==='miv'?'Zählstelle Motorfahrzeuge':'Zählstelle Velo';document.getElementById('zname').textContent=z.name;
   document.getElementById('zread').textContent=z.dtv?`${n1000(z.dtv)} ${unit} pro Tag im Jahresmittel ${z.jahr}\n${n1000(z.dwv)} an Werktagen`+(z.sv!==undefined?`, Schwerverkehr ${z.sv} %`:'')+`\nRichtungen: ${z.r1}, ${z.r2}`+(z.bem&&/^Bauarbeiten/.test(z.bem)?`\nHinweis ${z.jahr}: ${z.bem}`:''):'Keine Werte im Datensatz';
   svg.replaceChildren();const col=z.typ==='miv'?'#e0b400':'#22a35a',W=400;let y=14;
@@ -294,10 +299,23 @@ const ZSP={open(z){if(typeof WORK!=='undefined'&&!document.getElementById('work'
   const r=(z.reihe||[]),rm=Math.max(...r,1);if(r.some(v=>v>0)){mk('text',{x:0,y,class:'t'},`Monatsmittel pro Tag, Januar 2023 bis Juni 2025`);const bh=70,bw=W/r.length;y+=8;r.forEach((v,i)=>{const h=v/rm*bh;mk('rect',{x:i*bw+1,y:y+bh-h,width:bw-2,height:Math.max(v?.5:0,h),fill:i<12?'#b9b6ac':i<24?col:'#1e2029',rx:1})});[[0,'2023'],[12,'2024'],[24,'2025']].forEach(([i,t])=>mk('text',{x:i*bw+1,y:y+bh+12,class:'n'},t));mk('text',{x:W,y:y-2,class:'n','text-anchor':'end'},'Höchstwert '+n1000(rm));y+=bh+32}
   if(z.trend){mk('text',{x:0,y,class:'t'},'Jahresmittel pro Tag');const ks=Object.keys(z.trend).sort();y+=18;ks.forEach((k,i)=>{mk('text',{x:i*80,y,class:'n'},k);mk('text',{x:i*80,y:y+15,class:'b'},n1000(z.trend[k]))});y+=28}
   svg.setAttribute('viewBox',`0 0 ${W} ${Math.max(20,y)}`);const a=document.getElementById('zpdf');if(z.pdf&&z.seite){a.hidden=false;a.href=z.pdf+'#page='+z.seite;a.textContent=`Auswertung des Amts im PDF, Seite ${z.seite}`}else a.hidden=true;
-  el.hidden=false;document.body.classList.add('working')},close(){document.getElementById('zsp').hidden=true;if(document.getElementById('work').hidden)document.body.classList.remove('working')}};
+  el.hidden=false;document.body.classList.add('working')},close(){document.getElementById('zsp').hidden=true;if(document.getElementById('work').hidden&&document.getElementById('det').hidden)document.body.classList.remove('working')}};
 const jobInfo0=p=>showInfo('Arbeitsplätze nach Wohnsitz der Beschäftigten',`${p.name}: ${n1000(p.tot)} Beschäftigte`,p.val,'gezählt, 31.12.2024');
 const brInfo=b=>showInfo(b.kind,b.name,b.val,b.tag);
-const carInfo=a=>{const sg=a&&a.net&&a.net.segs[a.i],q=sg&&sg.q;showInfo('Auto, simuliert',`${n1000(SIM.cars.length)} Autos im Kartenausschnitt`,(q?`Diese Strasse: rund ${n1000(q)} Fahrzeuge pro Werktag\n${sg.src?'gezählt an der Zählstelle '+sg.src:'geschätzt, Median der Zählstellen für '+(CLSN[sg.v]||'diesen Strassentyp')}\n`:'')+`Besetzung: im Mittel 1.5 Personen pro Auto (Schweiz 2021)\nArbeitsweg Wohnbevölkerung: 66 % allein im Auto, 3 % Fahrgemeinschaft\nArbeitsweg Zupendelnde: 70 % allein, 6 % Fahrgemeinschaft\nPersonenwagen in Liechtenstein: 31'683`,'Position simuliert, Zahlen aus Statistik')};
+/* Grafiken für die Kacheln: eigene Zeichnungen, keine Logos */
+const GFX={
+ bus:(c,w,r)=>`<rect x="46" y="30" width="300" height="58" rx="12" fill="${c}"/><rect x="46" y="70" width="300" height="10" fill="#1e2029" opacity=".18"/><rect x="58" y="38" width="46" height="24" rx="4" fill="${w}"/><rect x="110" y="38" width="46" height="24" rx="4" fill="${w}"/><rect x="162" y="38" width="46" height="24" rx="4" fill="${w}"/><rect x="214" y="38" width="30" height="42" rx="4" fill="${w}"/><rect x="250" y="38" width="46" height="24" rx="4" fill="${w}"/><path d="M302 38h30a8 8 0 0 1 8 8v20h-38z" fill="${w}"/><rect x="336" y="74" width="10" height="6" rx="2" fill="#ffe98a"/><circle cx="104" cy="90" r="14" fill="#1e2029"/><circle cx="104" cy="90" r="6" fill="#b9b6ac"/><circle cx="286" cy="90" r="14" fill="#1e2029"/><circle cx="286" cy="90" r="6" fill="#b9b6ac"/><rect x="250" y="16" width="92" height="20" rx="5" fill="#1e2029"/><text id="gl" x="296" y="31" text-anchor="middle" style="font:500 14px DM Mono,monospace;fill:${r}"></text>`,
+ rail:()=>`<rect x="20" y="100" width="360" height="3" fill="#8d8a80"/><path d="M26 36h300c26 0 44 22 50 50v6H26z" fill="#ff5a2c"/><rect x="26" y="30" width="296" height="8" rx="3" fill="#ece9df"/><path d="M300 44h24c16 0 28 10 34 26h-58z" fill="#1d2630"/><rect x="40" y="46" width="38" height="22" rx="4" fill="#1d2630"/><rect x="84" y="46" width="38" height="22" rx="4" fill="#1d2630"/><rect x="128" y="46" width="26" height="38" rx="4" fill="#1d2630"/><rect x="160" y="46" width="38" height="22" rx="4" fill="#1d2630"/><rect x="204" y="46" width="38" height="22" rx="4" fill="#1d2630"/><rect x="248" y="46" width="38" height="22" rx="4" fill="#1d2630"/><rect x="26" y="76" width="350" height="5" fill="#ffffff" opacity=".85"/><circle cx="70" cy="96" r="8" fill="#1e2029"/><circle cx="110" cy="96" r="8" fill="#1e2029"/><circle cx="270" cy="96" r="8" fill="#1e2029"/><circle cx="310" cy="96" r="8" fill="#1e2029"/><path d="M150 30l14-14h30l-10 14" fill="none" stroke="#1e2029" stroke-width="3"/><text id="gl" x="60" y="24" font-family="DM Mono,monospace" font-weight="500" font-size="14" fill="#1e2029"></text>`,
+ car:()=>`<path d="M92 84c-12 0-20-6-20-16 0-12 10-18 26-20l30-4c14-18 30-26 56-26h38c26 0 44 10 60 28l30 6c12 3 18 10 18 20 0 8-6 12-16 12z" fill="#ffd21f"/><path d="M140 44c12-13 24-18 44-18h10v20z" fill="#1d2630"/><path d="M204 26h20c20 0 33 7 46 20h-66z" fill="#1d2630"/><rect x="72" y="74" width="258" height="6" fill="#1e2029" opacity=".16"/><circle cx="128" cy="86" r="16" fill="#1e2029"/><circle cx="128" cy="86" r="7" fill="#b9b6ac"/><circle cx="274" cy="86" r="16" fill="#1e2029"/><circle cx="274" cy="86" r="7" fill="#b9b6ac"/><rect x="316" y="58" width="12" height="7" rx="3" fill="#fff6c9"/><rect x="74" y="58" width="9" height="7" rx="3" fill="#e5252a"/>`};
+const DET={open(o){if(UIS.tour>=0)return false;if(!document.getElementById('work').hidden)setArea('normal');ZSP.close();const g=document.getElementById('dgfx');
+  g.innerHTML=`<svg viewBox="0 0 400 112" role="img" aria-label="${o.g==='car'?'Auto':o.g==='rail'?'Zug':'Bus'}">`+(o.g==='car'?GFX.car():o.g==='rail'?GFX.rail():o.g==='night'?GFX.bus('#1e2029','#ffe98a','#b4e02c'):GFX.bus('#b4e02c','#1d2630','#b4e02c'))+'</svg>';const gl=g.querySelector('#gl');if(gl)gl.textContent=o.label||'';
+  document.getElementById('dkind').textContent=o.kind;document.getElementById('dname').textContent=o.title;const dl=document.getElementById('drows');dl.replaceChildren();o.rows.forEach(([k,v,lv])=>{const a=document.createElement('dt');a.textContent=k;const b=document.createElement('dd');b.textContent=v;if(lv){const t=document.createElement('span');t.className='lv';t.style.background=lv[1];t.textContent=lv[0];b.append(t)}dl.append(a,b)});
+  document.getElementById('dtag').textContent=o.tag;document.getElementById('det').hidden=false;document.body.classList.add('working');return true},
+ close(){document.getElementById('det').hidden=true;if(document.getElementById('work').hidden&&document.getElementById('zsp').hidden)document.body.classList.remove('working')}};
+const JAML=r=>r>=.9?['Stau','#e5252a']:r>=.7?['dicht','#ff9f1c']:['frei','#22a35a'];
+const carInfo=a=>{const sg=a&&a.net&&a.net.segs[a.i],q=sg&&sg.q,rows=[];if(q){rows.push(['Diese Strasse',`${n1000(q)} Fahrzeuge pro Werktag\n${sg.src?'gezählt, Zählstelle '+sg.src:'geschätzt, '+(CLSN[sg.v]||'Strasse')}`]);if(sg.qh!==undefined)rows.push(['Jetzt',`${n1000(sg.qh)} Fahrzeuge pro Stunde\nAuslastung ${Math.round((sg.r||0)*100)} %`,JAML(sg.r||0)])}
+ rows.push(['Im Ausschnitt',`${n1000(SIM.cars.length)} Autos, berechnet`],['Personen pro Auto','1.5 im Mittel (Schweiz 2021)'],['Arbeitsweg',`Wohnbevölkerung: 66 % allein im Auto, 3 % Fahrgemeinschaft\nZupendelnde: 70 % allein, 6 % Fahrgemeinschaft`],['Personenwagen',`31'683 in Liechtenstein (30.6.2025)`]);
+ if(!DET.open({g:'car',kind:'Auto, simuliert',title:q&&sg.src?sg.src:'Strassenverkehr',rows,tag:'Position simuliert, Zahlen aus Statistik'}))showInfo('Auto, simuliert',`${n1000(SIM.cars.length)} Autos im Kartenausschnitt`,'','Simulation')};
 /* ---------- Arbeitswege: Tabellen 1.14 und 3.1 auf das Strassennetz gelegt (kürzeste Strecke je Wohnort und Arbeitsgemeinde) ---------- */
 /* Wohnorte im Ausland werden an Punkten am Kartenrand gebündelt. Aufteilung innerhalb Werdenberg: Annahme nach Einwohnerzahl.
    Österreich: Die Kartendaten enthalten dort keine Strassen. Die Wege beginnen an den vier Grenzübergängen, aufgeteilt nach dem gezählten Tagesverkehr 2024 */
@@ -311,7 +329,14 @@ Promise.all([GEO,JOBRAW,BRIDGES,ZSD]).then(([geo,j,brs,zs])=>{const mD=(a,b)=>Ma
  mz.forEach(z=>{const P=[z.lo,z.la];let best=-1,bd=150;cs.forEach((sg,i)=>{for(const c of sg.c){const d=mD(c,P);if(d<bd){bd=d;best=i}}});z.seg=best;if(best>=0){(byC[cs[best].v]=byC[cs[best].v]||[]).push(z.dwv)}});
  const med={};Object.keys(QDEF).forEach(v=>{const a=(byC[v]||[]).sort((x,y)=>x-y);med[v]=a.length>=3&&+v>8&&+v<30?a[Math.floor(a.length/2)]:QDEF[v]});
  cs.forEach(sg=>{sg.q=med[sg.v]||300;sg.src=0});mz.forEach(z=>{if(z.seg<0)return;const v0=cs[z.seg].v,P=[z.lo,z.la];const rad=v0<=8?250:700;cs.forEach(sg=>{if(sg.v===v0&&sg.c.some(c=>mD(c,P)<rad)){sg.q=z.dwv;sg.src=z.name}})});
- cs.forEach(sg=>{sg.w=sg.q/sg.v});geo.car.reweight();SIM.carK=geo.car.total()/3600;SIM.med=med;
+ mz.forEach(z=>{if(z.seg<0||!z.h)return;cs.forEach(sg=>{if(sg.src===z.name)sg.hz=z.h})});
+ /* Leistungsfähigkeit je Strassentyp in Fahrzeugen pro Stunde über beide Richtungen (Annahme). Autobahn: je Fahrbahn */
+ const CAP={30:3600,22:2400,14:1800,13:1700,11:1200,8:700};
+ /* Auslastung = Fahrzeuge pro Stunde durch Leistungsfähigkeit. Ab 70 % sinkt die Geschwindigkeit, bei 100 % auf ein Viertel */
+ SIM.jam=()=>{const td=SIM.tod(),x=td/3600-.5,b=Math.floor(x),i=((b%24)+24)%24,j=(i+1)%24,f=x-b,wd=SIM.date?SIM.date.getUTCDay():1,k=wd===6||wd===0?(SIM.wk||.6):1,sh=(HC[i]+(HC[j]-HC[i])*f)/100;let tot=0;const J=[];
+  cs.forEach(sg=>{const qh=(sg.hz?sg.hz[i]+(sg.hz[j]-sg.hz[i])*f:sg.q*sh)*k,r=qh/(CAP[sg.v]||1000),sf=r<.7?1:Math.max(.25,1-.75*(r-.7)/.3);sg.qh=Math.round(qh);sg.r=r;sg.sf=sf;const n=qh*sg.L/(sg.v*sf)/3600;sg.w=n/sg.L;tot+=n;if(r>=.7&&sg.v>8)J.push(sg)});
+  geo.car.reweight();SIM.tc=Math.round(tot);SIM.jamL=J;SIM.jamCbs.forEach(fn=>fn(J))};
+ cs.forEach(sg=>{sg.w=sg.q/sg.v});geo.car.reweight();SIM.carK=geo.car.total()/3600;SIM.med=med;SIM.jam();
  const hs=new Array(24).fill(0);mz.forEach(z=>{if(z.h)z.h.forEach((v,i)=>{hs[i]+=v})});const ht=hs.reduce((a,b)=>a+b,0);if(ht>0){HC=hs.map(v=>v/ht*100);HMAX=Math.max(...HC)}
  const sd=mz.reduce((a,z)=>a+(z.dtv||0),0),sw=mz.reduce((a,z)=>a+z.dwv,0);if(sw>0)SIM.wk=Math.max(.3,Math.min(1,(7*sd/sw-5)/2));
  const atz=zs.filter(z=>z.typ==='miv'&&z.dtv&&/Tisis|Tosters|Nofels/.test(z.name)),ats=atz.reduce((a,z)=>a+z.dtv,0);ANCH.AT=atz.map(z=>[z.lo,z.la,z.dtv/ats]);FLOW.at=atz.map(z=>z.name+' '+Math.round(z.dtv/ats*100)+' %');
@@ -359,11 +384,11 @@ Promise.all([GEO,JOBRAW,BRIDGES,ZSD]).then(([geo,j,brs,zs])=>{const mD=(a,b)=>Ma
  /* zweiter Durchgang mit den Strassen in voller Auflösung entlang des Rheins: erst dort sind die Autobahnanschlüsse enthalten */
  geo.rail14.then(R=>{if(!R||R.road.length<200)return;const out=[];geo.busL.forEach(l=>{let run=[];l.c.forEach(p=>{if(inScan(p)){if(run.length){run.push(p);if(run.length>1)out.push({c:run,cls:l.cls})}run=[]}else run.push(p)});if(run.length>1)out.push({c:run,cls:l.cls})});
   FLOW.z14=R.road.length;build(dens(R.road.concat(out).map(l=>({c:l.c,f:1,cls:l.cls})),12).map((l,i)=>({c:l.c,cls:(i<R.road.length?R.road[i]:out[i-R.road.length]).cls})),25,R.bord);FLOW.bord=R.bord.length})}).catch(e=>{console.error(e)});
-const spawn=net=>{let i=net.pick();for(let k=0;k<8&&net.blocked.has(i);k++)i=net.pick();const s=net.segs[i];return{net,i,ttl:50+Math.random()*110,dir:Math.random()<.5?1:-1,pos:Math.random()*s.L,v:s.v*(.75+Math.random()*.5),lo:s.c[0][0],la:s.c[0][1]}};
+const spawn=net=>{let i=net.pick();for(let k=0;k<8&&net.blocked.has(i);k++)i=net.pick();const s=net.segs[i];return{net,i,ttl:50+Math.random()*110,dir:Math.random()<.5?1:-1,pos:Math.random()*s.L,v:s.v*(s.sf||1)*(.75+Math.random()*.5),lo:s.c[0][0],la:s.c[0][1]}};
 const advance=(a,dt)=>{a.ttl-=dt;if(a.ttl<=0){Object.assign(a,spawn(a.net))}let s=a.net.segs[a.i];a.pos+=a.dir*a.v*dt;
  for(let g=0;(a.pos>s.L||a.pos<0)&&g<5;g++){const atEnd=a.pos>s.L,over=atEnd?a.pos-s.L:-a.pos,p=atEnd?s.c[s.c.length-1]:s.c[0],cand=a.net.near(p,a.i);
   if(!cand.length||g===4){Object.assign(a,spawn(a.net));s=a.net.segs[a.i];break}
-  const[j,e]=cand[Math.floor(Math.random()*cand.length)];a.i=j;s=a.net.segs[j];a.dir=e?-1:1;a.pos=Math.min(s.L,Math.max(0,e?s.L-over:over));a.v=s.v*(.75+Math.random()*.5)}
+  const[j,e]=cand[Math.floor(Math.random()*cand.length)];a.i=j;s=a.net.segs[j];a.dir=e?-1:1;a.pos=Math.min(s.L,Math.max(0,e?s.L-over:over));a.v=s.v*(s.sf||1)*(.75+Math.random()*.5)}
  const c=s.c,cum=s.cum;let lo=0,hi=cum.length-1;while(lo<hi-1){const m=(lo+hi)>>1;if(cum[m]<=a.pos)lo=m;else hi=m}const f=Math.min(1,Math.max(0,(a.pos-cum[lo])/((cum[hi]-cum[lo])||1)));a.lo=c[lo][0]+(c[hi][0]-c[lo][0])*f;a.la=c[lo][1]+(c[hi][1]-c[lo][1])*f};
 /* Typischer Tagesverlauf Werktag in Prozent des Tagesverkehrs pro Stunde (Annahme, bis die Jahresauswertung MIV eingelesen ist) */
 /* Tagesverlauf in Prozent des Werktagsverkehrs je Stunde. Startwert, wird durch das Mittel der Tagesganglinien 2025 aller MIV-Zählstellen ersetzt */
@@ -375,7 +400,7 @@ const factor=(h,m,bike)=>{const x=h+m/60-.5,b=Math.floor(x),i=((b%24)+24)%24,j=(
 const share=(h,m)=>{const x=h+m/60-.5,b=Math.floor(x),i=((b%24)+24)%24,j=(i+1)%24,f=x-b;return(HC[i]+(HC[j]-HC[i])*f)/100};
 let lastT=performance.now(),lastLbl=0;
 const simLoop=now=>{requestAnimationFrame(simLoop);const dt=Math.min(.1,(now-lastT)/1000);lastT=now;SIM.t+=dt*SIM.speed;if(!SIM.ready)return;
- if(now-lastLbl>1000){lastLbl=now;const wd=SIM.date?SIM.date.getUTCDay():1,k=wd===6||wd===0?(SIM.wk||.6):1,td=SIM.tod(),zh=Math.floor(td/3600),zm=Math.floor(td/60)%60;SIM.tc=Math.round(SIM.carK?SIM.carK*share(zh,zm)*k:PEAK_CARS*factor(zh,zm)*k);SIM.tb=Math.round(PEAK_BIKES*factor(zh,zm,1)*k);
+ if(now-lastLbl>1000){lastLbl=now;const wd=SIM.date?SIM.date.getUTCDay():1,k=wd===6||wd===0?(SIM.wk||.6):1,td=SIM.tod(),zh=Math.floor(td/3600),zm=Math.floor(td/60)%60;if(SIM.jam){if(SIM.jamT===undefined||Math.abs(td-SIM.jamT)>240||SIM.jamD!==wd){SIM.jamT=td;SIM.jamD=wd;SIM.jam()}}else SIM.tc=Math.round(PEAK_CARS*factor(zh,zm)*k);SIM.tb=Math.round(PEAK_BIKES*factor(zh,zm,1)*k);
   const vs=(typeof oevNow==='function'?oevNow():[]).filter(v=>v.kind!=='rail'),nb=vs.length,lv=typeof RT!=='undefined'&&RT.live(),sim=`${SIM.cars.length.toLocaleString('de-CH')} Autos und ${SIM.bikes.length.toLocaleString('de-CH')} Velos simuliert`;liveEl.textContent=lv?`${nb} Busse, davon ${vs.filter(v=>v.rt).length} mit Echtzeit und ${vs.filter(v=>v.dc>0).length} ab 3 min verspätet, ${sim}`:`${nb} Busse nach Fahrplan, ${sim}`;if(typeof RT!=='undefined'){const el=document.getElementById('rts');if(el)el.textContent=RT.text();const lg=document.getElementById('rtlg');if(lg)lg.hidden=!lv;const tg=document.getElementById('rttag');if(tg)tg.textContent=lv?'mit Echtzeit':'ohne Echtzeit'}if(typeof uiTick==='function')uiTick()}
  [[SIM.cars,SIM.tc,SIM.nets.car],[SIM.bikes,SIM.tb,SIM.nets.bike]].forEach(([arr,tg,net])=>{if(!net.n)return;for(let n=0;n<60&&arr.length<tg;n++){const a=spawn(net);advance(a,0);arr.push(a)}for(let n=0;n<60&&arr.length>tg;n++)arr.splice(Math.floor(Math.random()*arr.length),1)});
  if(UIS.spin&&V[mode]&&V[mode].spin)V[mode].spin(dt);
@@ -408,7 +433,7 @@ fetch('oev.json').then(r=>r.json()).then(j=>{OEV.start=Date.UTC(2026,11,13);OEV.
  OEV.trips=j.trips.map(([p,h,t0,ds,b,st,off])=>{const t=[t0];if(ds)ds.split(',').forEach(x=>t.push(t[t.length-1]+(+x)));const bin=atob(b),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);const P=OEV.pats[p];return{s:P.s,kind:P.kind,line:P.line,rid:P.rid,st:st??t0,off:off||0,hs:j.hs[h],t,b:u}});
  OEV.ready=true;OEV.setDay();OEV.cbs.forEach(f=>f())}).catch(()=>{OEV.err=true});
 const oevNow=()=>{const out=[];out.canc=0;if(!OEV.ready)return out;const m0=SIM.tod()/60,live=RT.live();
- const add=(tr,m)=>{const r=live?tr.rt:null,t=r?r.te:tr.t,n=t.length;if(r&&r.canc){if(m>=tr.t[0]&&m<=tr.t[n-1])out.canc++;return}if(m<t[0]||m>t[n-1])return;let i=0;while(i<n-2&&t[i+1]<=m)i++;const d=t[i+1]-t[i],f=d>0?Math.min(1,Math.max(0,(m-t[i])/d)):1;const sg=segOf(tr.s[i],tr.s[i+1]),[lo,la]=atSeg(sg,f),e=Math.min(.45,25/(sg.L||1)),pa=atSeg(sg,Math.max(0,f-e)),pb=atSeg(sg,Math.min(1,f+e)),hd=Math.atan2((pb[0]-pa[0])*75800,(pb[1]-pa[1])*111200),dly=r?r.dl[i+1]:0;out.push({lo,la,hd,kind:tr.kind,line:tr.line,hs:tr.hs,next:OEV.stops[tr.s[i+1]][0],nextT:tr.t[i+1],rt:r?1:0,dly,dc:r?(dly>=360?2:dly>=180?1:0):0})};
+ const add=(tr,m)=>{const r=live?tr.rt:null,t=r?r.te:tr.t,n=t.length;if(r&&r.canc){if(m>=tr.t[0]&&m<=tr.t[n-1])out.canc++;return}if(m<t[0]||m>t[n-1])return;let i=0;while(i<n-2&&t[i+1]<=m)i++;const d=t[i+1]-t[i],f=d>0?Math.min(1,Math.max(0,(m-t[i])/d)):1;const sg=segOf(tr.s[i],tr.s[i+1]),[lo,la]=atSeg(sg,f),e=Math.min(.45,25/(sg.L||1)),pa=atSeg(sg,Math.max(0,f-e)),pb=atSeg(sg,Math.min(1,f+e)),hd=Math.atan2((pb[0]-pa[0])*75800,(pb[1]-pa[1])*111200),dly=r?r.dl[i+1]:0;out.push({tr,i,lo,la,hd,kind:tr.kind,line:tr.line,hs:tr.hs,next:OEV.stops[tr.s[i+1]][0],nextT:tr.t[i+1],rt:r?1:0,dly,dc:r?(dly>=360?2:dly>=180?1:0):0})};
  for(const tr of OEV.today)add(tr,m0);for(const tr of OEV.yday)add(tr,m0+1440);return out};
 /* ---------- Echtzeit: Prognosen GTFS-RT von opentransportdata.swiss über /api/rt ---------- */
 const RT={ok:false,reason:'',at:0,ts:0,matched:0,last:null,set:[]};
@@ -429,7 +454,11 @@ RT.poll=()=>{if(document.hidden||SIM.dayKey!=='heute')return;fetch('/api/rt',{ca
 RT.text=()=>{if(!RT.ok)return'Echtzeit: '+({nokey:'nicht eingerichtet',auth:'Schlüssel ungültig',limit:'Abfragelimite erreicht'}[RT.reason]||(RT.reason?'Quelle nicht erreichbar':'wird geprüft'));if(RT.muster)return'Echtzeit ab 13.12.2026, Beginn Fahrplan 2027';if(!RT.live())return'Echtzeit nur bei «Jetzt» mit Tempo 1×';return`Echtzeit, Stand ${RT.stand()}, ${RT.matched} Fahrten`};
 OEV.onReady(()=>{RT.poll();setInterval(RT.poll,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()/1000-RT.at>30)RT.poll()})});
 const dtxt=s=>{const m=Math.round(s/60);return m>0?`+${m} min`:m<0?`${m} min`:'ohne Verspätung'};
-const vehInfo=v=>showInfo(`${KIND[v.kind]} ${v.line}`,`nach ${v.hs}`,`Nächster Halt: ${v.next}, ${hm(v.nextT)}`+(v.rt?`\nPrognose: ${hm(v.nextT+v.dly/60)}, ${dtxt(v.dly)}`:''),v.rt?`Echtzeit, Stand ${RT.stand()}`:`Fahrplan 2027, ${OEV.dayLabel}, ohne Echtzeit`);
+const vehInfo=p=>{const v=(p&&p.tr)?p:(OEV.cur||[]).find(x=>x.kind===p.kind&&x.line===p.line&&x.hs===p.hs&&x.next===p.next)||p,tr=v.tr,r=v.rt&&tr?tr.rt:null,tm=k=>hm(tr.t[k]+(r?r.dl[k]/60:0)),rows=[['Nächster Halt',v.next],['Fahrplan',hm(v.nextT)]];
+ if(v.rt)rows.push(['Prognose',`${hm(v.nextT+v.dly/60)}`,[dtxt(v.dly),v.dc===2?'#e5252a':v.dc===1?'#e0a000':'#22a35a']]);
+ if(tr){const i=v.i+2,n=tr.s.length,nx=[];for(let k=i;k<Math.min(n-1,i+3);k++)nx.push(`${tm(k)}  ${OEV.stops[tr.s[k]][0]}`);if(nx.length)rows.push(['Danach',nx.join('\n')]);if(v.i+1<n-1)rows.push(['Endhalt',`${tm(n-1)}  ${OEV.stops[tr.s[n-1]][0]}`])}
+ const tag=v.rt?`Echtzeit, Stand ${RT.stand()}`:`Fahrplan 2027, ${OEV.dayLabel}, ohne Echtzeit`;
+ if(!DET.open({g:v.kind,label:v.kind==='rail'?`${v.line}  ${v.hs}`.slice(0,34):String(v.line),kind:KIND[v.kind],title:`${KIND[v.kind]} ${v.line} nach ${v.hs}`,rows,tag}))showInfo(`${KIND[v.kind]} ${v.line}`,`nach ${v.hs}`,`Nächster Halt: ${v.next}, ${hm(v.nextT)}`,tag)};
 const stopInfo=si=>{const m0=SIM.tod()/60,L=[];OEV.today.forEach(tr=>{const k=tr.s.indexOf(si);if(k<0||k===tr.s.length-1)return;if(tr.t[k]>=m0)L.push([tr.t[k],tr])});
  OEV.yday.forEach(tr=>{const k=tr.s.indexOf(si);if(k<0||k===tr.s.length-1)return;if(tr.t[k]-1440>=m0)L.push([tr.t[k]-1440,tr])});
  L.sort((a,b)=>a[0]-b[0]);const live=RT.live(),rtx=tr=>{if(!live||!tr.rt)return'';if(tr.rt.canc)return', fällt aus';const d=tr.rt.dl[tr.s.indexOf(si)];return Math.round(d/60)?', '+dtxt(d):''};const txt=L.slice(0,5).map(([tt,tr])=>`${hm(tt)}  ${KIND[tr.kind]} ${tr.line} nach ${tr.hs}${rtx(tr)}`).join('\n')||'Keine weiteren Abfahrten an diesem Tag';
@@ -506,7 +535,7 @@ const UIS={spin:false,test:false,tour:-1,col:false,pulse:false,jobSel:-1,jobCbs:
 const JOBN=['Vaduz','Triesen','Balzers','Triesenberg','Schaan','Planken','Eschen','Mauren','Gamprin','Ruggell','Schellenberg'];
 const setJobSel=i=>{UIS.jobSel=i;UIS.jobCbs.forEach(f=>f(i))};
 const placeClick=n=>{if(UIS.tour>=0||typeof WORK==='undefined')return;const i=JOBN.indexOf(n);if(WORK.sel&&WORK.sel[0]==='r'&&WORK.sel[1]===i&&!document.getElementById('work').hidden)WORK.pick(null);else WORK.open(n)};
-const layerState={oev:true,auto:true,velo:true,pend:true,zs:true,br:true,lab:true};
+const layerState={oev:true,auto:true,velo:true,pend:true,jam:true,zs:true,br:true,lab:true};
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mode='voxel',curView='all';
 const V={};
@@ -527,7 +556,7 @@ V.voxel=(()=>{
  const skyDay=new THREE.Color('#3530c0'),skyNight=new THREE.Color('#0b0a26'),cloudDay=new THREE.Color('#ffffff'),cloudNight=new THREE.Color('#5d5aa0');
  const applyNight=()=>{const d=SUN.d;scene.background.copy(skyNight).lerp(skyDay,d);scene.fog.color.copy(scene.background);ground.material.color.set(mixC('#0a0920','#2c28a8',d));amb.intensity=.14+.41*d;sun.intensity=.06+.74*d;stars.material.opacity=(1-d)*.9;clouds.forEach(c=>c.material.color.copy(cloudNight).lerp(cloudDay,d))};
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:'#2c28a8'}));ground.rotation.x=-Math.PI/2;ground.position.y=-.01;scene.add(ground);
- const groups={oev:new THREE.Group(),auto:new THREE.Group(),velo:new THREE.Group(),pend:new THREE.Group(),zs:new THREE.Group(),br:new THREE.Group(),job:new THREE.Group(),jobcol:new THREE.Group()};groups.jobcol.visible=UIS.col;Object.values(groups).forEach(g=>scene.add(g));
+ const groups={oev:new THREE.Group(),auto:new THREE.Group(),velo:new THREE.Group(),pend:new THREE.Group(),zs:new THREE.Group(),br:new THREE.Group(),job:new THREE.Group(),jobcol:new THREE.Group(),jam:new THREE.Group()};groups.jobcol.visible=UIS.col;Object.values(groups).forEach(g=>scene.add(g));
  const cols=Math.round((LON1-LON0)*KX/CELL),rows=Math.round((LAT1-LAT0)*KZ/CELL),x0=X(LON0),z0=Z(LAT1),H=new Float32Array(cols*rows);
  const top=(x,z)=>{const c=Math.floor((x-x0)/CELL),r=Math.floor((z-z0)/CELL);return(c<0||r<0||c>=cols||r>=rows)?0:H[r*cols+c]};
  const pick=[],movers=[],arcs=[],vmat=new Map();let fEdgeRef=()=>[];let labs=[],carMesh=null,bikeMesh=null,stopMesh=null,curV={},zsMesh=[],brMesh=[],jobRing=[],putVeh=null,putAgents=null,built=false;
@@ -580,6 +609,10 @@ V.voxel=(()=>{
   carMesh=mkBill('car',.075,7000);carMesh.userData.inst='car';pick.push(carMesh);bikeMesh=mkBill('bike',.085,400);groups.auto.add(carMesh);groups.velo.add(bikeMesh);
   const m5=new THREE.Matrix4(),v5=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);putAgents=(mesh,arr,cap)=>{const k=Math.min(arr.length,cap),dy=mesh.userData.h/2+.02;for(let i=0;i<k;i++){const a=arr[i],x=X(a.lo),z=Z(a.la);m5.compose(v5.set(x,top(x,z)+dy,z),cam.quaternion,one);mesh.setMatrixAt(i,m5)}mesh.count=k;mesh.instanceMatrix.needsUpdate=true};
   /* Arbeitswege als Bänder: je Strassenstück und Wohnsitzgruppe ein Quader, Gruppen übereinander */
+  const jMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.02,1),new THREE.MeshBasicMaterial({color:'#ffffff'}),6000);jMesh.count=0;jMesh.frustumCulled=false;groups.jam.add(jMesh);const jd=new THREE.Object3D(),jc=new THREE.Color();
+  SIM.onJam(J=>{let n=0;J.forEach(sg=>{const pts=[sg.c[0]];for(let i=1;i<sg.c.length;i++){const l=pts[pts.length-1],q=sg.c[i];if(i===sg.c.length-1||Math.hypot((q[0]-l[0])*75800,(q[1]-l[1])*111200)>70)pts.push(q)}
+    for(let i=1;i<pts.length&&n<6000;i++){const ax=X(pts[i-1][0]),az=Z(pts[i-1][1]),bx=X(pts[i][0]),bz=Z(pts[i][1]),len=Math.hypot(bx-ax,bz-az);if(len<.002)continue;jd.position.set((ax+bx)/2,Math.max(top(ax,az),top(bx,bz))+.03,(az+bz)/2);jd.rotation.set(0,-Math.atan2(bz-az,bx-ax),0);jd.scale.set(len+.03,1,.09);jd.updateMatrix();jMesh.setMatrixAt(n,jd.matrix);jMesh.setColorAt(n,jc.set(sg.r>=.9?'#e5252a':'#ff9f1c'));n++}});
+   jMesh.count=n;jMesh.instanceMatrix.needsUpdate=true;if(jMesh.instanceColor)jMesh.instanceColor.needsUpdate=true});
   const fMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.028,1),new THREE.MeshBasicMaterial({color:'#ffffff'}),40000);fMesh.count=0;fMesh.frustumCulled=false;fMesh.userData.inst='flow';groups.pend.add(fMesh);pick.push(fMesh);const fEdge=[],fd=new THREE.Object3D(),fc3=new THREE.Color();
   fEdgeRef=()=>fEdge;
   FLOW.on(res=>{let n=0;fEdge.length=0;res.edges.forEach(e=>{const pts=[e.c[0]];for(let i=1;i<e.c.length;i++){const l=pts[pts.length-1],q=e.c[i];if(i===e.c.length-1||Math.hypot((q[0]-l[0])*75800,(q[1]-l[1])*111200)>70)pts.push(q)}
@@ -685,7 +718,10 @@ const initKarte=async()=>{
  ZSD.then(L=>map.getSource('zs').setData(fc(L.map(z=>pt([z.lo,z.la],{nr:z.nr,typ:z.typ,name:z.name,dtv:z.dtv||0,dwv:z.dwv||0,jahr:z.jahr||0,monate:z.monate||0,r1:z.r1,r2:z.r2})))));
  let BRL=[];const brData=()=>{const pr=b=>({typ:FLOW.closed.has(b.id)?'zu':b.typ,id:b.id,name:b.name,kind:b.kind,val:b.val,tag:b.tag});map.getSource('br').setData(fc(BRL.map(b=>line(b.c,pr(b)))));map.getSource('brp').setData(fc(BRL.map(b=>pt(b.P,pr(b)))))};
  BRIDGES.then(L=>{BRL=L;brData();FLOW.on(brData)});
- const G={oev:['bus-lines','rail','stops','veh-glow','veh3d'],auto:['cars','cars-glow'],velo:['bikes'],pend:['pend-bg','pend-0','pend-1','pend-2','pend-3'],zs:['zs'],br:['br-case','br','br-ic'],job:['job'],jobcol:['jobcol']};
+ map.addSource('jam',{type:'geojson',data:fc([])});
+ map.addLayer({id:'jam',type:'line',source:'jam',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['step',['get','r'],'#ff9f1c',.9,'#e5252a'],'line-width':['interpolate',['linear'],['zoom'],10,2.2,14,7],'line-opacity':.9}},map.getLayer('cars-glow')?'cars-glow':undefined);
+ SIM.onJam(J=>map.getSource('jam').setData(fc(J.map(sg=>line(sg.c,{r:sg.r,qh:sg.qh,q:sg.q,name:sg.src||''})))));
+ const G={jam:['jam'],oev:['bus-lines','rail','stops','veh-glow','veh3d'],auto:['cars','cars-glow'],velo:['bikes'],pend:['pend-bg','pend-0','pend-1','pend-2','pend-3'],zs:['zs'],br:['br-case','br','br-ic'],job:['job'],jobcol:['jobcol']};
  const symbolIds=map.getStyle().layers.filter(l=>l.type==='symbol'&&!['veh','zs','br-ic','job'].includes(l.id)).map(l=>l.id);
  const setVis=(ids,v)=>ids.forEach(id=>map.getLayer(id)&&map.setLayoutProperty(id,'visibility',v?'visible':'none'));
  const vehFilter=()=>{const t=[];if(layerState.oev)t.push('bus','night','rail');map.setFilter('veh',['in',['get','type'],['literal',t]])};
@@ -695,7 +731,7 @@ const initKarte=async()=>{
  OEV.onGeom(setLines);
  try{map.setSky({'sky-color':'#3530c0','horizon-color':'#9a97ee','fog-color':'#ece9df','sky-horizon-blend':.5,'horizon-fog-blend':.6,'fog-ground-blend':.9})}catch(e){}
  OEV.onReady(()=>{setLines();map.getSource('stops').setData(fc(OEV.stops.map((st,i)=>pt([st[1],st[2]],{i}))))});
- map.on('click',e=>{const f=map.queryRenderedFeatures(e.point,{layers:['veh','veh3d','zs','br-ic','stops','job','jobcol','cars','br','pend-0','pend-1','pend-2','pend-3'].filter(id=>map.getLayoutProperty(id,'visibility')!=='none')})[0];if(!f){if(UIS.tour<0){const nm=map.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]]).map(x=>x.layer.type==='symbol'&&x.properties&&String(x.properties.name||'')).find(n=>n&&JOBN.some(g=>n===g||n.startsWith(g+' ')));if(nm)placeClick(JOBN.find(g=>nm===g||nm.startsWith(g+' ')))}return}const p=f.properties,id=f.layer.id;if(id==='cars'){carInfo(SIM.cars[p.i]);return}if(id==='veh'||id==='veh3d')vehInfo(p);else if(id==='stops')stopInfo(p.i);else if(id==='zs')zsInfo(p);else if(id==='br'||id==='br-ic'){if(UIS.test&&FLOW.bridges.some(b=>b.id===p.id))FLOW.toggle(p.id);else brInfo(p)}else if(id.startsWith('pend-'))flowInfo({w:[p.w0,p.w1,p.w2,p.w3]});else if(id==='job'||id==='jobcol')jobInfo(p);else showInfo(p.kind,p.name,p.val,p.ex)});
+ map.on('click',e=>{const f=map.queryRenderedFeatures(e.point,{layers:['veh','veh3d','zs','br-ic','stops','job','jobcol','cars','jam','br','pend-0','pend-1','pend-2','pend-3'].filter(id=>map.getLayoutProperty(id,'visibility')!=='none')})[0];if(!f){if(UIS.tour<0){const nm=map.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]]).map(x=>x.layer.type==='symbol'&&x.properties&&String(x.properties.name||'')).find(n=>n&&JOBN.some(g=>n===g||n.startsWith(g+' ')));if(nm)placeClick(JOBN.find(g=>nm===g||nm.startsWith(g+' ')))}return}const p=f.properties,id=f.layer.id;if(id==='cars'){carInfo(SIM.cars[p.i]);return}if(id==='jam'){showInfo('Auslastung, geschätzt',p.name||'Strasse ohne Zählstelle',`${n1000(p.qh)} Fahrzeuge pro Stunde\nAuslastung ${Math.round(p.r*100)} %: ${JAML(p.r)[0]}`,'berechnet, keine Live-Messung');return}if(id==='veh'||id==='veh3d')vehInfo(p);else if(id==='stops')stopInfo(p.i);else if(id==='zs')zsInfo(p);else if(id==='br'||id==='br-ic'){if(UIS.test&&FLOW.bridges.some(b=>b.id===p.id))FLOW.toggle(p.id);else brInfo(p)}else if(id.startsWith('pend-'))flowInfo({w:[p.w0,p.w1,p.w2,p.w3]});else if(id==='job'||id==='jobcol')jobInfo(p);else showInfo(p.kind,p.name,p.val,p.ex)});
  ['veh','stops','pend-0','pend-1','pend-2','pend-3','zs','br','br-ic','job','veh3d','cars'].forEach(id=>{map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='')});
  const VPART={bus:[['#1e2029',0,1.3,.9,1.04],['#c8ee4a',1.3,5.2,1,1],['#1d2630',5.2,8.2,.97,1.02],['#c8ee4a',8.2,9.4,1,1]],night:[['#111318',0,1.3,.9,1.04],['#1e2029',1.3,5.2,1,1],['#ffe98a',5.2,8.2,.97,1.02],['#c8ee4a',8.2,9.4,1,1]],rail:[['#1e2029',0,1.3,.94,1.04],['#ff5a2c',1.3,5.4,1,1],['#1d2630',5.4,8.4,.98,1.02],['#ece9df',8.4,9.6,1,1]]};
  let on=true,last=0;
@@ -708,7 +744,7 @@ const initKarte=async()=>{
   cfx.style.filter=`brightness(${.45+.55*d})`};
  const tick=now=>{requestAnimationFrame(tick);if(!on||now-last<80)return;last=now;const s=now/1000;drawClouds(s);if(!tick.n||now-tick.n>500){tick.n=now;applyNight()}
   if(layerState.auto)map.getSource('cars').setData(fc(SIM.cars.map((a,i)=>pt([a.lo,a.la],{i}))));if(layerState.velo)map.getSource('bikes').setData(fc(SIM.bikes.map(a=>pt([a.lo,a.la]))));
-  const vs=oevNow(),vp=v=>({type:v.kind,kind:v.kind,line:v.line,hs:v.hs,next:v.next,nextT:v.nextT,rt:v.rt,dly:v.dly,dc:v.dc});map.getSource('veh').setData(fc(vs.map(v=>pt([v.lo,v.la],vp(v)))));
+  const vs=oevNow();OEV.cur=vs;const vp=v=>({type:v.kind,kind:v.kind,line:v.line,hs:v.hs,next:v.next,nextT:v.nextT,rt:v.rt,dly:v.dly,dc:v.dc});map.getSource('veh').setData(fc(vs.map(v=>pt([v.lo,v.la],vp(v)))));
   /* Modelle: gedrehte Quader in Fahrtrichtung, Grösse folgt dem Zoom, damit sie in jeder Ansicht etwa gleich gross erscheinen */
   const mpp=Math.max(.75,40075016*Math.cos(47.15*Math.PI/180)/(512*Math.pow(2,map.getZoom()))),f3=[];
   const zf=Math.max(0,Math.min(1,(map.getZoom()-11)/3.8)),bl=9+35*zf;
@@ -751,7 +787,7 @@ document.getElementById('spin').addEventListener('click',e=>{UIS.spin=!UIS.spin;
 /* Bereiche: Karte, Arbeit (Herkunft und Arbeitsort), Tour */
 const tabs=document.querySelectorAll('.tabs button'),setTab=t=>{tabs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))};
 /* Tour: Schritte mit Ansicht, Ebenen und Text. Weiter und Zurück von Hand */
-const ALLK=['oev','auto','velo','pend','zs','br','lab'];
+const ALLK=['oev','auto','velo','pend','jam','zs','br','lab'];
 const setCol=v=>{UIS.col=v;V.voxel&&V.voxel.layer('jobcol',v);V.karte&&V.karte.layer('jobcol',v)};
 /* ---------- Bereich Arbeit: Wohnsitz links, Arbeitsgemeinde rechts, Bänder nach Zahl der Beschäftigten ---------- */
 const WORK={sel:null,ready:false};
@@ -771,10 +807,11 @@ WORK.build=async()=>{if(WORK.ready)return;const j=await JOBRAW,G=j.arbeitsgemein
   else{const o=L[S[1]],tp=R.map(d=>[d.n,o.a[d.i]]).sort((a,b)=>b[1]-a[1]).slice(0,4);read.textContent=`Wohnsitz ${o.n}: ${n1000(o.t)} Beschäftigte (${(o.t/T*100).toFixed(1)} %)\nArbeitsorte: `+tp.map(([n,v])=>`${n} ${n1000(v)}`).join(', ')}
   setJobSel(only);if(FLOW.only!==only){FLOW.only=only;if(FLOW.update){FLOW.update();setLayer('pend',true)}}};
  WORK.names=G;read.textContent=base;WORK.ready=true};
-WORK.open=async name=>{if(UIS.tour>=0)return;ZSP.close();setTab('work');document.getElementById('work').hidden=false;document.body.classList.add('working');await WORK.build();if(name){const i=WORK.names.indexOf(name);if(i>=0&&!(WORK.sel&&WORK.sel[0]==='r'&&WORK.sel[1]===i))WORK.pick('r',i)}};
-WORK.close=()=>{document.getElementById('work').hidden=true;if(document.getElementById('zsp').hidden)document.body.classList.remove('working');if(WORK.ready&&WORK.sel)WORK.pick(null)};
+WORK.open=async name=>{if(UIS.tour>=0)return;ZSP.close();DET.close();setTab('work');document.getElementById('work').hidden=false;document.body.classList.add('working');await WORK.build();if(name){const i=WORK.names.indexOf(name);if(i>=0&&!(WORK.sel&&WORK.sel[0]==='r'&&WORK.sel[1]===i))WORK.pick('r',i)}};
+WORK.close=()=>{document.getElementById('work').hidden=true;if(document.getElementById('zsp').hidden&&document.getElementById('det').hidden)document.body.classList.remove('working');if(WORK.ready&&WORK.sel)WORK.pick(null)};
 document.getElementById('wclose').addEventListener('click',()=>setArea('normal'));
 document.getElementById('zclose').addEventListener('click',()=>ZSP.close());
+document.getElementById('dclose').addEventListener('click',()=>DET.close());
 /* Tour: Schritte mit Ansicht, Ebenen und Text. Weiter und Zurück von Hand */
 const TOUR=[
  {t:'Wer arbeitet in Liechtenstein',v:'all',on:['pend','br','lab'],col:1,x:async()=>{const j=await JOBRAW,w=j.wohnsitz,zu=j.total.total-w.Liechtenstein.total;return`${n1000(j.total.total)} Beschäftigte am 31.12.2024.\n${n1000(w.Liechtenstein.total)} wohnen in Liechtenstein, ${n1000(zu)} im Ausland (${(zu/j.total.total*100).toFixed(1)} %).\nAus der Schweiz ${n1000(w.Schweiz.total)}, aus Österreich ${n1000(w['Österreich'].total)}.`}},
@@ -782,14 +819,14 @@ const TOUR=[
  {t:'Arbeitswege',v:'top',on:['pend','br','lab'],x:async()=>'Die Bänder zeigen, über welche Strassen die Beschäftigten zur Arbeit kommen. Die Breite entspricht der Zahl der Personen, die Farbe dem Wohnsitz.\nDie Zahlen sind gezählt. Der Weg ist geschätzt: schnellste Strecke auf der Strasse.'},
  {t:'Rheinbrücken und Zählstellen',v:'top',on:['br','zs','auto','lab'],pulse:1,x:async()=>{await BRIDGES;return(FLOW.bridges.length?[...FLOW.bridges].reverse().map(b=>`${b.name.replace(' Rheinbrücke','')}: ${n1000(b.dtv)}`).join('\n')+'\nMotorfahrzeuge pro Tag im Jahresmittel 2025. Die fünf Strassenbrücken blinken gelb.\n':'')+'34 Zählstellen erfassen Motorfahrzeuge, 30 erfassen Velos. Ein Klick zeigt die Werte.'}},
  {t:'Bus und Bahn',v:'vaduz',on:['oev','lab'],x:async()=>{const n=oevNow().filter(v=>v.kind!=='rail').length;return`${n} Busse sind zu dieser Uhrzeit unterwegs.\nDie Plakette zeigt die Liniennummer. Gelber Rahmen: ab 3 Minuten verspätet. Roter Rahmen: ab 6 Minuten.\nEin Klick zeigt den nächsten Halt und die Prognose.`}},
- {t:'Tagesverlauf',v:'all',on:['oev','auto','velo','lab'],day:'wk',time:450,speed:60,last:1,x:async()=>'Ein Werktag ab 07:30 mit 60-fachem Tempo.\nIm Bereich Karte lässt sich jede Uhrzeit mit dem Regler einstellen. Hell und dunkel folgen dem Sonnenstand in Vaduz.'}];
+ {t:'Tagesverlauf',v:'all',on:['oev','auto','velo','jam','lab'],day:'wk',time:450,speed:60,last:1,x:async()=>'Ein Werktag ab 07:30 mit 60-fachem Tempo. Orange und rote Strassen: hohe Auslastung, geschätzt aus den Zählwerten.\nIm Bereich Karte lässt sich jede Uhrzeit mit dem Regler einstellen. Hell und dunkel folgen dem Sonnenstand in Vaduz.'}];
 const tourEl=document.getElementById('tour');
 const tourShow=async i=>{UIS.tour=i;const S=TOUR[i];document.getElementById('tstep').textContent=`Tour ${i+1} / ${TOUR.length}`;document.getElementById('ttitle').textContent=S.t;document.getElementById('ttext').textContent='';document.getElementById('tprev').disabled=i===0;document.getElementById('tnext').textContent=S.last?'Fertig':'Weiter';
  ALLK.forEach(k=>setLayer(k,S.on.includes(k)));setCol(!!S.col);UIS.pulse=!!S.pulse;goView(S.v);if(S.day){document.querySelector(`#days button[data-d="${S.day}"]`).click();SIM.base=S.time*60-SIM.t;setTempo(S.speed)}else if(SIM.speed!==1||SIM.dayKey!=='heute')document.getElementById('now').click();
  const txt=await S.x();if(UIS.tour===i)document.getElementById('ttext').textContent=txt};
 const tourEnd=()=>{UIS.tour=-1;UIS.pulse=false;setCol(false);tourEl.hidden=true;document.body.classList.remove('touring');ALLK.forEach(k=>setLayer(k,true));document.getElementById('now').click()};
 const foldMobile=()=>{if(matchMedia('(max-width:640px)').matches&&document.getElementById('fold').getAttribute('aria-expanded')==='true')document.getElementById('fold').click()};
-const setArea=t=>{if(UIS.tour>=0&&t!=='tour')tourEnd();if(t!=='work')WORK.close();if(t!=='normal')ZSP.close();
+const setArea=t=>{if(UIS.tour>=0&&t!=='tour')tourEnd();if(t!=='work')WORK.close();if(t!=='normal'){ZSP.close();DET.close()}
  if(t==='tour'){setTab('tour');tourEl.hidden=false;tourEl.style.left=tourEl.style.top=tourEl.style.right=tourEl.style.bottom='';document.body.classList.add('touring');foldMobile();tourShow(0)}
  else if(t==='work'){foldMobile();WORK.open()}else setTab('normal')};
 tabs.forEach(b=>b.addEventListener('click',()=>setArea(b.dataset.t)));
