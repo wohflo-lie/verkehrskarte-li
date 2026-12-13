@@ -201,7 +201,7 @@ const mkNet=segs=>{let acc=0;const cw=segs.map(s=>acc+=s.w*s.L),grid=new Map(),k
  const pick=()=>{const r=Math.random()*acc;let lo=0,hi=cw.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cw[m]<r)lo=m+1;else hi=m}return lo};
  const near=(p,skip)=>{const out=[],gx=Math.floor(p[0]/.0004),gy=Math.floor(p[1]/.0003);for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const a=grid.get(key(gx+dx,gy+dy));if(a)a.forEach(([i,e])=>{if(i===skip)return;const s=segs[i],q=e?s.c[s.c.length-1]:s.c[0];if(Math.abs(q[0]-p[0])<.0003&&Math.abs(q[1]-p[1])<.0002)out.push([i,e])})}return out};
  return{segs,pick,near,n:segs.length}};
-const RAILSCAN=[[9.455,47.06],[9.472,47.115],[9.487,47.168],[9.52,47.188],[9.585,47.225]],RAILBOX=[9.421,47.028,9.619,47.257];
+const RAILSCAN=[[9.455,47.06],[9.472,47.115],[9.487,47.168],[9.49,47.22],[9.52,47.275],[9.52,47.188],[9.585,47.225],[9.615,47.262],[9.645,47.215]],inScan=p=>RAILSCAN.some(c=>Math.abs(p[0]-c[0])<.033&&Math.abs(p[1]-c[1])<.031);
 const loadGeo=async()=>{if(!window.maplibregl)throw new Error('lib');const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:1600px;height:2200px;visibility:hidden;pointer-events:none';document.body.appendChild(d);
  const m=new maplibregl.Map({container:d,style:STYLE_URL,center:[9.555,47.155],zoom:12,interactive:false,attributionControl:false});
  let keep=false;
@@ -227,7 +227,7 @@ const loadGeo=async()=>{if(!window.maplibregl)throw new Error('lib');const d=doc
   keep=true;const rail14=(async()=>{try{const out=[],sn=new Set();for(const c of RAILSCAN){m.jumpTo({center:c,zoom:14});await new Promise(r=>{let ok=false;const f=()=>{if(!ok){ok=true;r()}};m.once('idle',f);setTimeout(f,9000)});
      q('transportation').forEach(x=>{const pr=x.properties;if(pr.class!=='rail'||pr.subclass!=='rail'||(x._z!==undefined&&x._z<14))return;const g=x.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
       ls.forEach(c=>{if(c.length<2)return;const k=c[0].join()+'|'+c[c.length-1].join()+'|'+c.length;if(sn.has(k))return;sn.add(k);out.push({c,f:pr.service?4:1})})})}
-    return out.length>40?out.concat(railL.filter(l=>l.c.every(p=>p[0]<RAILBOX[0]||p[0]>RAILBOX[2]||p[1]<RAILBOX[1]||p[1]>RAILBOX[3]))):null}catch(e){return null}finally{m.remove();d.remove()}})();
+    return out.length>40?out.concat(railL.filter(l=>!l.c.some(inScan))):null}catch(e){return null}finally{m.remove();d.remove()}})();
   return{car:mkNet(car),bike:mkNet(bike),li,rhine,busL,railL,bridges,rail14}}finally{if(!keep){m.remove();d.remove()}}};
 const GEO=loadGeo();
 const n1000=v=>Math.round(v).toLocaleString('de-CH');
@@ -318,9 +318,11 @@ const stopInfo=si=>{const m0=SIM.tod()/60,L=[];OEV.today.forEach(tr=>{const k=tr
  L.sort((a,b)=>a[0]-b[0]);const live=RT.live(),rtx=tr=>{if(!live||!tr.rt)return'';if(tr.rt.canc)return', fällt aus';const d=tr.rt.dl[tr.s.indexOf(si)];return Math.round(d/60)?', '+dtxt(d):''};const txt=L.slice(0,5).map(([tt,tr])=>`${hm(tt)}  ${KIND[tr.kind]} ${tr.line} nach ${tr.hs}${rtx(tr)}`).join('\n')||'Keine weiteren Abfahrten an diesem Tag';
  showInfo('Haltestelle, nächste Abfahrten',OEV.stops[si][0],txt,live?`Echtzeit, Stand ${RT.stand()}`:`Fahrplan 2027, ${OEV.dayLabel}`)};
 /* Routing Haltestelle zu Haltestelle auf dem Strassen- und Bahnnetz von swisstopo */
-const mkGraph=lines=>{const id=new Map(),X=[],Y=[],adj=[];const node=p=>{const k=Math.round(p[0]/5e-5)+','+Math.round(p[1]/4e-5);let i=id.get(k);if(i===undefined){i=X.length;id.set(k,i);X.push(p[0]);Y.push(p[1]);adj.push([])}return i};
- lines.forEach(({c,f})=>{let pr=node(c[0]);for(let j=1;j<c.length;j++){const cu=node(c[j]);if(cu!==pr){const d=Math.hypot((X[cu]-X[pr])*75800,(Y[cu]-Y[pr])*111200)*f;adj[pr].push(cu,d);adj[cu].push(pr,d)}pr=cu}});
+const mkGraph=(lines,link=0)=>{const id=new Map(),X=[],Y=[],adj=[],own=[],ends=[];const node=p=>{const k=Math.round(p[0]/5e-5)+','+Math.round(p[1]/4e-5);let i=id.get(k);if(i===undefined){i=X.length;id.set(k,i);X.push(p[0]);Y.push(p[1]);adj.push([])}return i};
+ lines.forEach(({c,f},li)=>{let pr=node(c[0]);if(own[pr]===undefined)own[pr]=li;ends.push([pr,li]);for(let j=1;j<c.length;j++){const cu=node(c[j]);if(own[cu]===undefined)own[cu]=li;if(j===c.length-1)ends.push([cu,li]);if(cu!==pr){const d=Math.hypot((X[cu]-X[pr])*75800,(Y[cu]-Y[pr])*111200)*f;adj[pr].push(cu,d);adj[cu].push(pr,d)}pr=cu}});
  const grid=new Map();for(let i=0;i<X.length;i++){const g=Math.floor(X[i]/.002)+','+Math.floor(Y[i]/.0015);if(!grid.has(g))grid.set(g,[]);grid.get(g).push(i)}
+ /* Kartenkacheln schneiden Linien an ihren Rändern. Die Enden werden mit dem nächsten Punkt einer anderen Linie verbunden */
+ if(link)ends.forEach(([e,li])=>{let best=-1,bd=link;const gx=Math.floor(X[e]/.002),gy=Math.floor(Y[e]/.0015);for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const a=grid.get((gx+dx)+','+(gy+dy));if(a)for(const i of a){if(own[i]===li||i===e)continue;const d=Math.hypot((X[i]-X[e])*75800,(Y[i]-Y[e])*111200);if(d<bd){bd=d;best=i}}}if(best>=0){adj[e].push(best,bd);adj[best].push(e,bd)}});
  const nearest=(lo,la,max=180)=>{let best=-1,bd=1e9;const gx=Math.floor(lo/.002),gy=Math.floor(la/.0015),R=Math.ceil(max/150);for(let dx=-R;dx<=R;dx++)for(let dy=-R;dy<=R;dy++){const a=grid.get((gx+dx)+','+(gy+dy));if(a)for(const i of a){const d=Math.hypot((X[i]-lo)*75800,(Y[i]-la)*111200);if(d<bd){bd=d;best=i}}}return bd<max?best:-1};
  const route=(s,t)=>{if(s<0||t<0)return null;if(s===t)return[s];const g=new Map([[s,0]]),pr=new Map(),H=[[0,s]],h=i=>Math.hypot((X[i]-X[t])*75800,(Y[i]-Y[t])*111200)*.8;
   const push=e=>{H.push(e);let i=H.length-1;while(i){const q=(i-1)>>1;if(H[q][0]<=H[i][0])break;[H[q],H[i]]=[H[i],H[q]];i=q}};
@@ -329,14 +331,14 @@ const mkGraph=lines=>{const id=new Map(),X=[],Y=[],adj=[];const node=p=>{const k
  return{X,Y,nearest,route}};
 /* Lange gerade Gleise haben wenige Stützpunkte. Für die Suche des nächsten Punkts werden sie alle 30 m unterteilt */
 const dens=(lines,step)=>lines.map(({c,f})=>{const o=[c[0]];for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],n=Math.ceil(Math.hypot((b[0]-a[0])*75800,(b[1]-a[1])*111200)/step);for(let k=1;k<=n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}return{c:o,f}});
-Promise.all([GEO,new Promise(r=>OEV.onReady(r))]).then(async([geo])=>{const BG=mkGraph(geo.busL),pairs=new Map();let RG=mkGraph(dens(geo.railL,30));
+Promise.all([GEO,new Promise(r=>OEV.onReady(r))]).then(async([geo])=>{const BG=mkGraph(geo.busL),pairs=new Map();let RG=mkGraph(dens(geo.railL,8),9);
  OEV.pats.forEach(p=>{for(let i=1;i<p.s.length;i++)pairs.set(p.s[i-1]+'-'+p.s[i],p.kind==='rail')});let n=0;
  const routeRail=k=>{const[a,b]=k.split('-').map(Number),A=OEV.stops[a],B=OEV.stops[b],path=RG.route(RG.nearest(A[1],A[2],450),RG.nearest(B[1],B[2],450));if(!path||path.length<2)return false;
   const g=mkSeg(path.map(i=>[RG.X[i],RG.Y[i]])),dir=Math.hypot((B[1]-A[1])*75800,(B[2]-A[2])*111200);if(g.L<dir*2.2+1500){OEV.seg.set(k,g);return true}return false};
  for(const[k,isRail]of pairs){if(isRail)routeRail(k);else{const[a,b]=k.split('-').map(Number),G=BG,A=OEV.stops[a],B=OEV.stops[b],path=G.route(G.nearest(A[1],A[2]),G.nearest(B[1],B[2]));
   if(path){const g=mkSeg([[A[1],A[2]],...path.map(i=>[G.X[i],G.Y[i]]),[B[1],B[2]]]),dir=Math.hypot((B[1]-A[1])*75800,(B[2]-A[2])*111200);if(g.L<dir*3+800)OEV.seg.set(k,g)}}
   if(++n%30===0)await new Promise(r=>setTimeout(r))}
- geo.rail14.then(async L=>{if(!L)return;RG=mkGraph(dens(L,30));let ok=0,all=0;for(const[k,isRail]of pairs){if(!isRail)continue;all++;OEV.seg.delete(k);if(routeRail(k))ok++;await new Promise(r=>setTimeout(r))}OEV.rail14=ok+'/'+all;OEV.gcbs.forEach(f=>f())});
+ geo.rail14.then(async L=>{if(!L)return;RG=mkGraph(dens(L,6),8);let ok=0,all=0;for(const[k,isRail]of pairs){if(!isRail)continue;all++;OEV.seg.delete(k);if(routeRail(k))ok++;await new Promise(r=>setTimeout(r))}OEV.rail14=ok+'/'+all;OEV.gcbs.forEach(f=>f())});
  OEV.routed=OEV.seg.size;OEV.pairs=pairs.size;OEV.geomReady=true;OEV.gcbs.forEach(f=>f())}).catch(()=>{});
 /* Pixelwolken wie im Video: kleine Leinwand, unscharf, dann grob gerastert */
 const cloudCanvas=seed=>{let r=seed*9301+49297;const rnd=()=>(r=(r*9301+49297)%233280)/233280;const w=40,h=18,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
