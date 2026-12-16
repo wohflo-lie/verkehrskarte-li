@@ -103,22 +103,28 @@ body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset
 @media(max-height:880px){.hint{display:none}}
 @media(max-width:900px){.hint{display:none}body.karte .maplibregl-ctrl-bottom-right{bottom:auto;top:calc(70px + env(safe-area-inset-top,0px))}}
 @media(max-width:640px){
- .tour{bottom:calc(132px + env(safe-area-inset-bottom,0px));left:16px;right:16px;width:auto}.work{left:16px;right:16px;width:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));max-height:52dvh}.tbar{top:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));font-size:12px}body.touring .tbar{display:none}
+ .tour{bottom:calc(132px + env(safe-area-inset-bottom,0px));left:16px;right:16px;width:auto}
+ .work{left:0;right:0;bottom:0;width:auto;z-index:6;border-radius:22px 22px 0 0;max-height:min(64dvh,calc(100dvh - 280px));padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 14px #0003;overscroll-behavior:contain}
+ .work .whead{position:sticky;top:-14px;background:var(--paper);margin:-14px -16px 6px;padding:12px 16px 8px;z-index:1}.work .whead button{min-height:40px;padding:6px 16px;font-size:14px}
+ .det #dgfx{max-height:120px;overflow:hidden}.det #dgfx svg{max-height:120px;width:100%}
+ body.working .seg,body.working .info{display:none}
+ .tour .tnav button{min-height:44px;padding:8px 18px}.tour .grip i{display:none}
+ #fold{min-height:40px;padding:6px 14px;font-size:14px}.tabs button,.tabs a{padding:11px 2px;font-size:14px}
+ .layers{max-height:calc(100dvh - 164px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+ #normalui{display:flex;flex-direction:column}#normalui>.mode{order:-2}#normalui>.time{order:-1;border-top:0;border-bottom:1px solid #dcd9cf;margin:0 0 6px;padding:0 0 10px}
+ .rtl{margin:0 0 4px 22px;font-size:11.5px}.chips button,#now,.tempo button{min-height:38px;padding:6px 12px}#tslider{height:34px}.tbar{top:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));font-size:12px}body.touring .tbar{display:none}
  .layers{right:72px;width:auto;padding:10px 12px}
  h1{font-size:17px}.sub{display:none}.live{margin:4px 0 6px;font-size:12px}
- .tg{font-size:13px;padding:2px 0;min-height:30px;gap:6px}
- .pbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px}
- .pbody>.mode,.pbody>.time{grid-column:1/-1}
+ .tg{font-size:15px;padding:4px 0;min-height:40px;gap:10px}
  .live{margin-bottom:0}
- .tg em{width:28px;height:16px}.tg em::after{width:10px;height:10px}.tg[aria-pressed=true] em::after{transform:translateX(12px)}
- #clock{font-size:20px}.time{padding-top:6px;margin-top:6px}
+ #clock{font-size:22px}
  .ctl{grid-template-columns:44px}
  #tu,#td{display:none}
  .info{left:16px;right:16px;width:auto;bottom:calc(140px + env(safe-area-inset-bottom,0px));padding:10px 14px}
  .seg{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
  .info b{font-size:16px}
  .info.idle{display:none}
- .seg button{padding:8px 12px;font-size:14px}
+ .seg{left:8px;right:8px;transform:none;max-width:none;justify-content:space-between;gap:0}.seg button{padding:10px 8px;font-size:13px;flex:1 1 auto;white-space:nowrap}
  .lab{font-size:12px}
  body.karte .maplibregl-ctrl-bottom-right{top:auto;bottom:calc(240px + env(safe-area-inset-bottom,0px))}
 }
@@ -299,7 +305,7 @@ const ZSP={open(z){if(typeof WORK!=='undefined'&&!document.getElementById('work'
   const r=(z.reihe||[]),rm=Math.max(...r,1);if(r.some(v=>v>0)){mk('text',{x:0,y,class:'t'},`Monatsmittel pro Tag, Januar 2023 bis Juni 2025`);const bh=70,bw=W/r.length;y+=8;r.forEach((v,i)=>{const h=v/rm*bh;mk('rect',{x:i*bw+1,y:y+bh-h,width:bw-2,height:Math.max(v?.5:0,h),fill:i<12?'#b9b6ac':i<24?col:'#1e2029',rx:1})});[[0,'2023'],[12,'2024'],[24,'2025']].forEach(([i,t])=>mk('text',{x:i*bw+1,y:y+bh+12,class:'n'},t));mk('text',{x:W,y:y-2,class:'n','text-anchor':'end'},'Höchstwert '+n1000(rm));y+=bh+32}
   if(z.trend){mk('text',{x:0,y,class:'t'},'Jahresmittel pro Tag');const ks=Object.keys(z.trend).sort();y+=18;ks.forEach((k,i)=>{mk('text',{x:i*80,y,class:'n'},k);mk('text',{x:i*80,y:y+15,class:'b'},n1000(z.trend[k]))});y+=28}
   svg.setAttribute('viewBox',`0 0 ${W} ${Math.max(20,y)}`);const a=document.getElementById('zpdf');if(z.pdf&&z.seite){a.hidden=false;a.href=z.pdf+'#page='+z.seite;a.textContent=`Auswertung des Amts im PDF, Seite ${z.seite}`}else a.hidden=true;
-  el.hidden=false;document.body.classList.add('working')},close(){document.getElementById('zsp').hidden=true;if(document.getElementById('work').hidden&&document.getElementById('det').hidden)document.body.classList.remove('working')}};
+  el.hidden=false;document.body.classList.add('working');foldMobile()},close(){document.getElementById('zsp').hidden=true;if(document.getElementById('work').hidden&&document.getElementById('det').hidden)document.body.classList.remove('working')}};
 const jobInfo0=p=>showInfo('Arbeitsplätze nach Wohnsitz der Beschäftigten',`${p.name}: ${n1000(p.tot)} Beschäftigte`,p.val,'gezählt, 31.12.2024');
 const brInfo=async p=>{const L=await BRIDGES,b=L.find(x=>x.id===p.id)||p;if(UIS.tour>=0){showInfo(b.kind,b.name,b.val,b.tag);return}if(!document.getElementById('work').hidden)setArea('normal');
  const rows=[['Art',b.kind]],bi=FLOW.bridges.indexOf(b),zs=(await ZSD).find(z=>z.name===b.zn&&z.typ===(b.typ==='lv'?'rad':'miv'));
@@ -318,7 +324,7 @@ const GFX={
 const DET={open(o){if(UIS.tour>=0)return false;if(!document.getElementById('work').hidden)setArea('normal');ZSP.close();const g=document.getElementById('dgfx');
   g.innerHTML=`<svg viewBox="0 0 400 112" role="img" aria-label="${o.g.startsWith('br-')?'Brücke':o.g==='car'?'Auto':o.g==='rail'?'Zug':'Bus'}">`+(o.g.startsWith('br-')?GFX.br(o.g.slice(3)):o.g==='car'?GFX.car():o.g==='rail'?GFX.rail():o.g==='night'?GFX.bus('#1e2029','#ffe98a','#b4e02c'):GFX.bus('#b4e02c','#1d2630','#b4e02c'))+'</svg>';const gl=g.querySelector('#gl');if(gl)gl.textContent=o.label||'';
   document.getElementById('dkind').textContent=o.kind;document.getElementById('dname').textContent=o.title;const dl=document.getElementById('drows');dl.replaceChildren();o.rows.forEach(([k,v,lv])=>{const a=document.createElement('dt');a.textContent=k;const b=document.createElement('dd');b.textContent=v;if(lv){const t=document.createElement('span');t.className='lv';t.style.background=lv[1];t.textContent=lv[0];b.append(t)}dl.append(a,b)});
-  document.getElementById('dtag').textContent=o.tag;document.getElementById('det').hidden=false;document.body.classList.add('working');return true},
+  document.getElementById('dtag').textContent=o.tag;document.getElementById('det').hidden=false;document.body.classList.add('working');foldMobile();return true},
  close(){document.getElementById('det').hidden=true;if(document.getElementById('work').hidden&&document.getElementById('zsp').hidden)document.body.classList.remove('working')}};
 const JAML=r=>r>=.9?['Stau','#e5252a']:r>=.7?['dicht','#ff9f1c']:['frei','#22a35a'];
 const carInfo=a=>{const sg=a&&a.net&&a.net.segs[a.i],q=sg&&sg.q,rows=[];if(q){rows.push(['Diese Strasse',`${n1000(q)} Fahrzeuge pro Werktag\n${sg.src?'gezählt, Zählstelle '+sg.src:'geschätzt, '+(CLSN[sg.v]||'Strasse')}`]);if(sg.qh!==undefined)rows.push(['Jetzt',`${n1000(sg.qh)} Fahrzeuge pro Stunde\nAuslastung ${Math.round((sg.r||0)*100)} %`,JAML(sg.r||0)])}
@@ -820,7 +826,7 @@ WORK.build=async()=>{if(WORK.ready)return;const j=await JOBRAW,G=j.arbeitsgemein
   else{const o=L[S[1]],tp=R.map(d=>[d.n,o.a[d.i]]).sort((a,b)=>b[1]-a[1]).slice(0,4);read.textContent=`Wohnsitz ${o.n}: ${n1000(o.t)} Beschäftigte (${(o.t/T*100).toFixed(1)} %)\nArbeitsorte: `+tp.map(([n,v])=>`${n} ${n1000(v)}`).join(', ')}
   setJobSel(only);if(FLOW.only!==only){FLOW.only=only;if(FLOW.update){FLOW.update();setLayer('pend',true)}}};
  WORK.names=G;read.textContent=base;WORK.ready=true};
-WORK.open=async name=>{if(UIS.tour>=0)return;ZSP.close();DET.close();setTab('work');document.getElementById('work').hidden=false;document.body.classList.add('working');await WORK.build();if(name){const i=WORK.names.indexOf(name);if(i>=0&&!(WORK.sel&&WORK.sel[0]==='r'&&WORK.sel[1]===i))WORK.pick('r',i)}};
+WORK.open=async name=>{if(UIS.tour>=0)return;ZSP.close();DET.close();setTab('work');document.getElementById('work').hidden=false;document.body.classList.add('working');foldMobile();await WORK.build();if(name){const i=WORK.names.indexOf(name);if(i>=0&&!(WORK.sel&&WORK.sel[0]==='r'&&WORK.sel[1]===i))WORK.pick('r',i)}};
 WORK.close=()=>{document.getElementById('work').hidden=true;if(document.getElementById('zsp').hidden&&document.getElementById('det').hidden)document.body.classList.remove('working');if(WORK.ready&&WORK.sel)WORK.pick(null)};
 document.getElementById('wclose').addEventListener('click',()=>setArea('normal'));
 document.getElementById('zclose').addEventListener('click',()=>ZSP.close());
