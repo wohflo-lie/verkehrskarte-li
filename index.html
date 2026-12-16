@@ -65,7 +65,7 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0
 .trow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #clock{font:500 24px "DM Mono",monospace;letter-spacing:-.02em}
 #dayl{font-size:12px;color:var(--mute);flex:1;line-height:1.25;white-space:pre-line}
-#tslider{width:100%;accent-color:#1e2029;margin:8px 0 6px;height:24px}
+#tslider{width:100%;accent-color:#1e2029;margin:0 0 6px;height:24px;display:block}#tprof{display:block;width:calc(100% - 16px);height:30px;margin:8px 8px 0}#tprof rect{shape-rendering:crispEdges}.tpl{display:flex;justify-content:space-between;font:500 10px "DM Mono",monospace;color:var(--mute);margin:-4px 8px 4px}.tleg{margin:0 0 8px;font-size:12px;line-height:1.35;opacity:.85}.tleg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 5px 0 0;vertical-align:-1px}.tleg i+i{margin-left:10px}
 .chips button,#now{border:1.5px solid var(--ink);background:none;border-radius:20px;padding:4px 10px;font:500 13px Figtree,sans-serif;cursor:pointer;color:var(--ink);min-height:30px}
 .chips button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff}
 .chips{display:flex;gap:4px;flex-wrap:wrap}
@@ -156,7 +156,10 @@ body.karte .maplibregl-ctrl-bottom-right{bottom:calc(240px + env(safe-area-inset
   <button class="tg" data-k="lab" aria-pressed="true"><i style="background:#fff;outline:1px solid #ccc"></i>Ortsnamen<em></em></button>
   <div class="time">
    <div class="trow"><b id="clock">--:--</b><span id="dayl">Fahrplan wird geladen</span><button id="now">Jetzt</button></div>
+   <svg id="tprof" viewBox="0 0 240 30" preserveAspectRatio="none" role="img" aria-label="Autoverkehr im Tagesverlauf, Stosszeiten rot"></svg>
    <input type="range" id="tslider" min="0" max="1439" step="1" value="0" aria-label="Uhrzeit">
+   <div class="tpl" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+   <p class="tleg" id="tleg"><i style="background:#e5252a"></i>Stosszeit<i style="background:#ff9f1c"></i>dicht<i style="background:#b9b6ab"></i>ruhig</p>
    <div class="chips" id="days" role="group" aria-label="Tag"><button data-d="heute" aria-pressed="true">Heute</button><button data-d="wk" aria-pressed="false">Werktag</button><button data-d="sa" aria-pressed="false">Samstag</button><button data-d="so" aria-pressed="false">Sonntag</button></div>
    <div class="tempo" role="group" aria-label="Tempo"><span>Tempo</span><button data-s="1" aria-pressed="true">1×</button><button data-s="10" aria-pressed="false">10×</button><button data-s="60" aria-pressed="false">60×</button></div>
   </div>
@@ -781,7 +784,10 @@ const initKarte=async()=>{
 /* ---------- Steuerung ---------- */
 const pbody=document.getElementById('pbody'),foldB=document.getElementById('fold');const setFold=o=>{pbody.hidden=!o;foldB.setAttribute('aria-expanded',String(o))};foldB.addEventListener('click',()=>setFold(pbody.hidden));setFold(innerWidth>640);
 const slider=document.getElementById('tslider'),clockEl=document.getElementById('clock'),daylEl=document.getElementById('dayl');let dragging=false;
-const uiTick=()=>{const m=SIM.tod()/60;clockEl.textContent=hm(m);if(!dragging)slider.value=Math.floor(m);SUN.calc();daylEl.textContent=(OEV.ready?OEV.dayLabel:'Fahrplan wird geladen')+`\nSonne ${hm(SUN.sr)} bis ${hm(SUN.ss)}`};
+const tprof=document.getElementById('tprof');
+/* Tagesverlauf hinter dem Zeitregler: Autoverkehr je Stunde, relativ zur Spitzenstunde eines Werktags */
+const drawProf=()=>{const wd=SIM.date?SIM.date.getUTCDay():1,k=wd===6||wd===0?(SIM.wk||.58):1,key=k+'|'+HMAX+'|'+HC[17];if(drawProf.k===key)return;drawProf.k=key;let s='';for(let i=0;i<24;i++){const v=HC[i]/HMAX*k,hh=Math.max(1.5,v*28),c=v>=.85?'#e5252a':v>=.65?'#ff9f1c':'#b9b6ab';s+=`<rect x="${i*10+.5}" y="${30-hh}" width="9" height="${hh}" fill="${c}"/>`}tprof.innerHTML=s};
+const uiTick=()=>{drawProf();const m=SIM.tod()/60;clockEl.textContent=hm(m);if(!dragging)slider.value=Math.floor(m);SUN.calc();daylEl.textContent=(OEV.ready?OEV.dayLabel:'Fahrplan wird geladen')+`\nSonne ${hm(SUN.sr)} bis ${hm(SUN.ss)}`};
 slider.addEventListener('input',()=>{dragging=true;SIM.base=(+slider.value)*60-SIM.t;uiTick()});slider.addEventListener('change',()=>{dragging=false});
 const setTempo=v=>{SIM.speed=v;document.querySelectorAll('.tempo button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.s===v))};
 document.querySelectorAll('#days button').forEach(b=>b.addEventListener('click',()=>{SIM.dayKey=b.dataset.d;document.querySelectorAll('#days button').forEach(x=>x.setAttribute('aria-pressed',x===b));OEV.setDay();uiTick()}));
