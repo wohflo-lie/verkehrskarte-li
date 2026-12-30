@@ -143,7 +143,8 @@ footer{{color:var(--mute);font-size:14px;padding:30px 0 50px}}
 <header><div class="wrap"><h1>Datenquellen Verkehrskarte Liechtenstein</h1>
 <p>Alle Daten der Karte mit Herausgeber, direktem Download, Format, Aktualisierung und Nutzungsbedingungen. Links geprüft am 11.12.2026. Nicht-kommerzielles Studienprojekt.</p>
 <div class="btns"><a href="./">Zur Karte</a><a class="o" href="#dateien">Abgeleitete Dateien</a><a class="o" href="#simulation">Simulationen und Annahmen</a></div></div></header>
-<main class="wrap"><nav class="toc" aria-label="Datensätze">{nav}</nav>
+<main class="wrap"><article class="card" id="hinweis" style="margin-top:24px"><p class="pub">Hinweis: Studienprojekt</p><p style="margin:6px 0 0">Diese Website ist ein nicht-kommerzielles Studienprojekt. Sie verwendet ausschliesslich öffentlich zugängliche Daten. Die Daten werden nicht verkauft und nicht gewerblich genutzt. Die Rechte an den Daten bleiben bei den genannten Herausgebern. Die Website ist keine amtliche Publikation.</p></article>
+<nav class="toc" aria-label="Datensätze">{nav}</nav>
 {cards}
 <h2 id="simulation">Simulationen und Annahmen</h2>
 <article class="card"><p class="pub">Diese Teile der Karte sind keine Messdaten.</p><div class="tw"><table>{sim}</table></div></article>
