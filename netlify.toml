@@ -5,3 +5,10 @@
   for = "/lib/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# Coming soon: alle Adressen zeigen die Platzhalterseite. Zum Wiedereinschalten diesen Block löschen.
+[[redirects]]
+  from = "/*"
+  to = "/coming-soon.html"
+  status = 200
+  force = true
